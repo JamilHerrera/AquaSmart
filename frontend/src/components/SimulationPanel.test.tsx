@@ -23,14 +23,51 @@ it('selects, starts, pauses and resets using backend commands', async () => {
   fireEvent.change(screen.getByRole('combobox', { name: 'Escenario IoT' }), { target: { value: 'leak' } })
   fireEvent.click(screen.getByRole('button', { name: 'Iniciar simulación' }))
   await screen.findByText('En ejecución')
+  expect(screen.getByLabelText('Estado de simulación').textContent).toContain('Simulación en ejecución. Escenario: Posible fuga')
   expect(screen.getByRole('region', { name: 'Control de simulación' }).getAttribute('data-running')).toBe('true')
   expect(request).toHaveBeenCalledWith('http://127.0.0.1:8000/monitoring/simulation', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ action: 'start', scenario: 'leak' }), headers: { 'Content-Type': 'application/json' },
   }))
   fireEvent.click(screen.getByRole('button', { name: 'Pausar simulación' }))
   await screen.findByText('Pausada')
+  expect(screen.getByLabelText('Estado de simulación').textContent).toContain('Simulación pausada')
   expect(screen.getByRole('region', { name: 'Control de simulación' }).getAttribute('data-running')).toBe('false')
   fireEvent.click(screen.getByRole('button', { name: 'Restablecer escenario' }))
   await waitFor(() => expect(refresh).toHaveBeenCalledTimes(3))
   expect((screen.getByRole('combobox', { name: 'Escenario IoT' }) as HTMLSelectElement).value).toBe('normal')
+})
+
+it('updates visible cycles without mutating the live announcement and announces applied scenario changes', async () => {
+  let state = { ...baseline, running: true }
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, headers: new Headers({ 'X-AquaSmart-Source': 'local' }), json: async () => state })))
+  const props = { refreshKey: 0, onChange: vi.fn() }
+  const view = render(<SimulationPanel {...props} />)
+  const region = screen.getByLabelText('Estado de simulación')
+  await waitFor(() => expect(region.textContent).toContain('Simulación en ejecución'))
+  const original = region.textContent
+  const changes: MutationRecord[] = []
+  const observer = new MutationObserver(records => changes.push(...records))
+  observer.observe(region, { childList: true, characterData: true, subtree: true })
+  state = { ...state, tick_count: 10 }
+  view.rerender(<SimulationPanel {...props} refreshKey={1} />)
+  await screen.findByText(/10 ciclos/)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  expect(region.textContent).toBe(original)
+  expect(changes).toHaveLength(0)
+  expect(screen.getByText(/10 ciclos/).hasAttribute('aria-live')).toBe(false)
+  observer.disconnect()
+  state = { ...state, scenario: 'low_level' }
+  view.rerender(<SimulationPanel {...props} refreshKey={2} />)
+  await waitFor(() => expect(region.textContent).toContain('Nivel bajo'))
+})
+
+it('keeps request and simulator failures accessible while allowing recovery', async () => {
+  const request = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ ok: true, headers: new Headers({ 'X-AquaSmart-Source': 'local' }), json: async () => ({ ...baseline, last_error: 'safe simulated failure' }) })
+  vi.stubGlobal('fetch', request)
+  const props = { refreshKey: 0, onChange: vi.fn() }
+  const view = render(<SimulationPanel {...props} />)
+  await screen.findByRole('alert')
+  view.rerender(<SimulationPanel {...props} refreshKey={1} />)
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('El simulador se pausó'))
+  expect(screen.getByLabelText('Estado de simulación').textContent).toContain('Simulación pausada')
 })

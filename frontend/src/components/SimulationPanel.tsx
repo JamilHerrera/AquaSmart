@@ -55,7 +55,8 @@ export function SimulationPanel({ refreshKey, onChange }: { refreshKey: number; 
       <button disabled={busy || !state?.running} onClick={() => send('pause')}>Pausar simulación</button>
       <button disabled={busy || !state} onClick={() => send('reset')}>Restablecer escenario</button>
     </div>
-    <p className="simulation-status" aria-live="polite">{state ? `${scenarioNames[state.scenario]} · ${state.tick_count} ciclos · actualización cada ${state.interval_seconds} s` : 'Preparando simulador…'}</p>
+    <p className="simulation-status">{state ? `${scenarioNames[state.scenario]} · ${state.tick_count} ciclos · actualización cada ${state.interval_seconds} s` : 'Preparando simulador…'}</p>
+    <p className="sr-only" role="status" aria-live="polite" aria-atomic="true" aria-label="Estado de simulación">{state ? `${state.running ? 'Simulación en ejecución' : 'Simulación pausada'}. Escenario: ${scenarioNames[state.scenario]}.` : ''}</p>
     {error && <p role="alert" className="control-error">No se pudo consultar o controlar la simulación. Se reintentará con la actualización.</p>}
     {state?.last_error && <p role="alert" className="control-error">El simulador se pausó por un fallo. Restablece el escenario para continuar.</p>}
     <p className="simulation-explanation">Mediciones y alertas IoT temporales. Restablecer conserva reportes y fotografías; su tipo de almacenamiento se indica en Reportes de la comunidad.</p>

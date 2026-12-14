@@ -1,6 +1,6 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 10.1: experimento visual Glass/IoT**, pendiente de aprobación visual. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 11.2: estabilización del frontend**. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
@@ -15,6 +15,11 @@ Incluye miniaturas con carga diferida, mediciones visibles de hasta un decimal y
 visual de marcadores cercanos. Se conservan precisión original, coordenadas e identidad visual.
 Los módulos tienen encabezados con icono y descripción, acentos suaves y separaciones
 visibles. El menú activo utiliza azul; los colores de estados operativos conservan su significado.
+
+La estabilización separa los anuncios de nuevas alertas de la lista visible y evita
+anunciar cada ciclo IoT. El detalle de incidentes conserva información previa ante fallos
+y limpia errores al recuperar. No requiere instalación adicional. Implementación, pruebas
+y pasos de validación accesible: [guía del código](documentation/07_codebase_guide.md#estabilización-frontend-112).
 
 ## Clonar e instalar
 
