@@ -100,7 +100,30 @@ def test_install_keeps_existing_environment_and_uses_argument_lists(project, mon
 def process(alive=True):
     instance = Mock()
     instance.poll.return_value = None if alive else 0
+    instance.returncode = None if alive else 0
     return instance
+
+
+@pytest.fixture(autouse=True)
+def fake_job_ownership(monkeypatch):
+    class FakeJob:
+        def __init__(self):
+            self.child = None
+        def spawn(self, arguments, **kwargs):
+            self.child = launcher.subprocess.Popen(arguments, **kwargs)
+            def write(line):
+                if line == "STOP\n":
+                    self.child.poll.return_value = 0
+                    self.child.returncode = 0
+            self.child.stdin.write.side_effect = write
+            return self.child
+        def active_count(self):
+            return 0
+        def terminate(self):
+            self.child.terminate()
+        def close(self):
+            pass
+    monkeypatch.setattr(launcher, "WindowsJob", FakeJob)
 
 
 def test_session_uses_local_only_commands_and_stops_only_owned_processes(project, monkeypatch):
@@ -116,8 +139,11 @@ def test_session_uses_local_only_commands_and_stops_only_owned_processes(project
     assert "--reload" not in spawn.call_args_list[0].args[0]
     assert "--strictPort" in spawn.call_args_list[1].args[0]
     session.stop()
-    backend.terminate.assert_called_once()
-    frontend.terminate.assert_called_once()
+    backend.terminate.assert_not_called()
+    frontend.terminate.assert_not_called()
+    assert backend.stdin.write.call_args.args == ("STOP\n",)
+    assert frontend.stdin.write.call_args.args == ("STOP\n",)
+    assert session.shutdown_report["forced"] == []
     unrelated.terminate.assert_not_called()
 
 
@@ -129,7 +155,8 @@ def test_incomplete_start_cleans_up_owned_children(project, monkeypatch, failure
     session = launcher.DemoSession(project, Path("python.exe"), Path("node.exe"))
     with pytest.raises((launcher.LauncherError, KeyboardInterrupt)):
         session.start()
-    child.terminate.assert_called_once()
+    child.terminate.assert_not_called()
+    assert child.stdin.write.call_args.args == ("STOP\n",)
     assert all(log.closed for log in session.logs)
 
 
@@ -148,6 +175,7 @@ def test_exited_process_is_never_terminated(project):
     session = launcher.DemoSession(project, Path("python.exe"), Path("node.exe"))
     child = process(alive=False)
     session.processes = [("backend", child)]
+    session.jobs = {"backend": launcher.WindowsJob()}
     session.stop()
     child.terminate.assert_not_called()
 
@@ -170,3 +198,48 @@ def test_command_errors_do_not_echo_raw_output(project, monkeypatch):
     with pytest.raises(launcher.LauncherError) as error:
         launcher.capture(["fake"], project)
     assert "FAKE-private-value" not in str(error.value)
+
+
+@pytest.mark.parametrize("broken_pipe", [False, True])
+def test_shutdown_timeout_forces_only_the_retained_job(project, monkeypatch, capsys, broken_pipe):
+    child, unrelated = process(), process()
+    if broken_pipe:
+        child.stdin.write.side_effect = BrokenPipeError("FAKE-private-value")
+    job = Mock()
+    job.active_count.return_value = 1
+    def force():
+        child.poll.return_value = 1
+        child.returncode = 1
+        job.active_count.return_value = 0
+    job.terminate.side_effect = force
+    session = launcher.DemoSession(project, Path("python.exe"), Path("node.exe"), ports=(1, 2))
+    session.processes, session.jobs = [("backend", child)], {"backend": job}
+    monkeypatch.setattr(launcher, "require_free_ports", Mock())
+    report = session.stop(grace_timeout=0, force_timeout=0)
+    assert report["forced"] == ["backend"] and report["owned_trees_empty"]
+    job.terminate.assert_called_once()
+    unrelated.terminate.assert_not_called()
+    assert "FORZADO" in capsys.readouterr().out
+
+
+def test_port_reuse_is_reported_without_terminating_the_new_owner(project, monkeypatch):
+    child, unrelated = process(alive=False), process()
+    session = launcher.DemoSession(project, Path("python.exe"), Path("node.exe"))
+    session.processes = [("backend", child)]
+    session.jobs = {"backend": launcher.WindowsJob()}
+    monkeypatch.setattr(launcher, "require_free_ports", Mock(side_effect=launcher.LauncherError("ocupado")))
+    assert session.stop()["ports_free"] is False
+    unrelated.terminate.assert_not_called()
+
+
+def test_shutdown_is_idempotent_and_closes_logs_once(project):
+    child = process(alive=False)
+    session = launcher.DemoSession(project, Path("python.exe"), Path("node.exe"), ports=(1, 2))
+    job = launcher.WindowsJob()
+    session.processes, session.jobs = [("backend", child)], {"backend": job}
+    log = Mock()
+    session.logs = [log]
+    first = session.stop()
+    assert session.stop() is first
+    log.close.assert_called_once()
+    child.terminate.assert_not_called()

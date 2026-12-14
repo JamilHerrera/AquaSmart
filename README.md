@@ -1,6 +1,18 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 11.3: estabilización del backend**. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 11.4: integración continua y estabilidad operacional**. Presupuesto objetivo: cero.
+
+Validación completa aislada en Windows, después de instalar dependencias:
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -B backend/tools/run_ci.py
+~~~
+
+Ejecuta suites completas, HTTP obligatorio, TypeScript y build sin utilizar la base
+personal ni detener sus servicios. Ver [colaboración](CONTRIBUTING.md) y
+[CI y protección de main](documentation/17_continuous_integration.md).
+DETENER solicita cierre cooperativo antes del fallback forzado; las instancias ya
+abiertas conservarán su lanzador anterior hasta un reinicio manual autorizado.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 

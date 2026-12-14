@@ -35,6 +35,20 @@ configuración están en el [README](../README.md).
 
 ## Consola y propiedad de procesos
 
+Desde fase 11.4, DETENER envía STOP por stdin privado a hosts propios. Uvicorn recibe
+should_exit y completa solicitudes/lifespan; Vite ejecuta server.close(). Se esperan
+hasta 20 segundos para ambos árboles. Solo se informa cierre gradual tras salida
+correcta y árbol vacío. Si vence el plazo se informa **FORZADO**, se termina el Job
+anónimo propio y se espera de forma acotada; los handles retenidos permiten el último
+fallback del host. Nunca se buscan procesos por nombre/PID/puerto. Se verifican puertos
+libres y se informa cualquier ocupante nuevo sin terminarlo.
+
+Los descendientes entran en Job Objects antes de iniciar servicios. Cerrar la consola
+abruptamente cierra los Jobs y contiene huérfanos, pero no garantiza completar solicitudes.
+Un fallback puede interrumpir trabajo pendiente: comprobar resultados antes de reintentar.
+No hay endpoint HTTP de apagado. Las instancias previas necesitan un reinicio manual
+autorizado para adoptar el mecanismo. [Pruebas y límites de CI](17_continuous_integration.md).
+
 - `ESTADO`: indica si los dos procesos propios siguen ejecutándose.
 - `ABRIR`: vuelve a abrir el navegador sin reiniciar nada.
 - `DETENER`: confirma detener sus procesos y descartar la telemetría temporal. Conserva
@@ -107,7 +121,7 @@ almacén de reportes ni fotografías. No modificar Supabase para resolver un fal
 
 Los servicios escuchan solo en 127.0.0.1. Este mecanismo no publica la demo, no configura
 firewall, no implementa autenticación remota y no permite acceso directo desde otro teléfono.
-Docker, RA, integración remota y almacenamiento persistente quedan pendientes.
+Docker, RA e integración remota quedan pendientes. SQLite ya proporciona persistencia local.
 
 ## Evidencia de fase 07 y comprobaciones pendientes
 
