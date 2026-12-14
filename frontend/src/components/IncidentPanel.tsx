@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { advanceIncident, createReport, fetchIncident, incidentPhotoUrl, type IncidentDetail, type Overview, type ReportInput } from '../api/monitoring'
 import { LeafletMap } from './LeafletMap'
 import { measurementTime } from './HistoryChart'
@@ -7,24 +7,64 @@ import { ModuleHeading } from './ModuleHeading'
 export interface ReportContext { sector_id?: string; tank_id?: string; alert_id?: string; latitude?: number; longitude?: number }
 const categories = { possible_leak: 'Posible fuga', no_water: 'Falta de agua', infrastructure_damage: 'Daño de infraestructura', overflow: 'Desbordamiento', other: 'Otro' }
 const states = { open: 'Abierto', in_progress: 'En progreso', resolved: 'Resuelto' }
+type DetailState = { id: string; detail: IncidentDetail | null; phase: 'idle' | 'loading' | 'success' | 'error'; error: string }
 
 export function IncidentPanel({ data, context, selectedId, refreshKey, onSelect, onChange }: {
   data: Overview; context: ReportContext; selectedId: string; refreshKey: number; onSelect: (id: string) => void; onChange: () => void
 }) {
-  const [detail, setDetail] = useState<IncidentDetail | null>(null)
-  const [error, setError] = useState('')
+  const [detailState, setDetailState] = useState<DetailState>({ id: '', detail: null, phase: 'idle', error: '' })
+  const detail = detailState.id === selectedId ? detailState.detail : null
+  const error = detailState.id === selectedId ? detailState.error : ''
+  const selection = useRef(selectedId)
+  selection.current = selectedId
+  const readRevision = useRef(0)
+  const pendingRead = useRef<{ controller: AbortController; timeout: number } | null>(null)
   const [busy, setBusy] = useState(false)
+  useEffect(() => () => {
+    ++readRevision.current
+    pendingRead.current?.controller.abort()
+    if (pendingRead.current) window.clearTimeout(pendingRead.current.timeout)
+    pendingRead.current = null
+  }, [selectedId])
   useEffect(() => {
-    if (!selectedId) { setDetail(null); return }
+    if (!selectedId) { setDetailState({ id: '', detail: null, phase: 'idle', error: '' }); return }
+    // Polling must not cancel a slow read every two seconds and starve recovery.
+    if (pendingRead.current) return
     const controller = new AbortController()
-    fetchIncident(selectedId, controller.signal).then(setDetail).catch(() => { if (!controller.signal.aborted) setError('No se pudo cargar el detalle.') })
-    return () => controller.abort()
+    const revision = ++readRevision.current
+    const timeout = window.setTimeout(() => controller.abort(), 8000)
+    pendingRead.current = { controller, timeout }
+    const current = () => revision === readRevision.current && selection.current === selectedId
+    setDetailState(previous => ({ id: selectedId, detail: previous.id === selectedId ? previous.detail : null, phase: 'loading', error: '' }))
+    fetchIncident(selectedId, controller.signal).then(result => {
+      if (result.id !== selectedId) throw new Error('Unexpected incident')
+      if (current()) setDetailState({ id: selectedId, detail: result, phase: 'success', error: '' })
+    }).catch(() => {
+      if (current()) setDetailState(previous => ({ ...previous, phase: 'error', error: 'No se pudo cargar el detalle.' }))
+    }).finally(() => {
+      window.clearTimeout(timeout)
+      if (pendingRead.current?.controller === controller) pendingRead.current = null
+    })
   }, [selectedId, refreshKey])
   async function advance() {
-    if (!detail) return
-    setBusy(true); setError('')
-    try { setDetail(await advanceIncident(detail, AbortSignal.timeout(8000))); onChange() }
-    catch { setError('No se confirmó el cambio. Actualiza el detalle antes de reintentar.') }
+    if (!detail || busy) return
+    const id = detail.id
+    ++readRevision.current // An older read must not overwrite the result of a write.
+    pendingRead.current?.controller.abort()
+    if (pendingRead.current) window.clearTimeout(pendingRead.current.timeout)
+    pendingRead.current = null
+    setBusy(true)
+    setDetailState(current => ({ ...current, error: '' }))
+    try {
+      const updated = await advanceIncident(detail, AbortSignal.timeout(8000))
+      if (selection.current === id) {
+        ++readRevision.current
+        setDetailState({ id, detail: updated, phase: 'success', error: '' })
+      }
+      onChange()
+    } catch {
+      if (selection.current === id) setDetailState(current => ({ ...current, phase: 'error', error: 'No se confirmó el cambio. Actualiza el detalle antes de reintentar.' }))
+    }
     finally { setBusy(false) }
   }
   return <section id="reports" className="panel report-panel module-section module-incidents" aria-labelledby="reports-title">
@@ -34,10 +74,10 @@ export function IncidentPanel({ data, context, selectedId, refreshKey, onSelect,
       ? 'Reportes, fotos e historial confirmados se guardan en SQLite y se recuperan al reiniciar. Las mediciones y alertas IoT son temporales.'
       : 'Este backend anterior no confirma persistencia. Sus reportes siguen en memoria; no cierres la sesión esperando recuperarlos.'} Restablecer conserva los reportes.</p>
     <div className="report-grid"><ReportForm key={JSON.stringify(context)} data={data} context={context} onCreated={id => { onSelect(id); onChange() }} />
-      <div className="incident-detail"><h3>Seguimiento del incidente</h3>
-        <label>Selecciona un incidente<select value={selectedId} onChange={event => { setError(''); onSelect(event.target.value) }}><option value="">Seleccionar…</option>
+      <div className="incident-detail" aria-busy={!!selectedId && (detailState.id !== selectedId || detailState.phase === 'loading' || busy)}><h3>Seguimiento del incidente</h3>
+        <label>Selecciona un incidente<select value={selectedId} onChange={event => onSelect(event.target.value)}><option value="">Seleccionar…</option>
           {data.incidents.map(item => <option key={item.id} value={item.id}>{item.title || item.description.slice(0, 65)}</option>)}</select></label>
-        {error && <p role="alert" className="control-error">{error}</p>}
+        {error && <p role="alert" className="control-error">{error}{detail ? ' Se conserva el último detalle disponible.' : ''}</p>}
         {detail && detail.id === selectedId ? <><span className={`badge ${detail.status === 'resolved' ? 'resolved' : 'neutral'}`}>{states[detail.status]}</span>
           <h3>{detail.title || 'Incidente demostrativo'}</h3><p className="report-description">{detail.description}</p>
           <p>{detail.category ? categories[detail.category as keyof typeof categories] : 'Registro histórico'} · {data.sectors.find(s => s.id === detail.sector_id)?.name}</p>
@@ -46,7 +86,7 @@ export function IncidentPanel({ data, context, selectedId, refreshKey, onSelect,
           <p className="muted">{detail.source === 'local_report' ? 'Reporte local' : 'Incidente histórico sintético'} · {detail.latitude.toFixed(6)}, {detail.longitude.toFixed(6)}</p>
           <ol className="status-history">{detail.history.map((event, index) => <li key={index}><strong>{states[event.status]}</strong><small>{measurementTime(event.created_at)}</small></li>)}</ol>
           {detail.status !== 'resolved' && <button className="refresh-button" disabled={busy} onClick={advance}>{busy ? 'Guardando…' : detail.status === 'open' ? 'Marcar en progreso' : 'Marcar resuelto'}</button>}
-        </> : <p className="empty">{selectedId ? 'Cargando detalle…' : 'Selecciona un incidente para ver la evidencia y su historial.'}</p>}
+        </> : <p className="empty">{!selectedId ? 'Selecciona un incidente para ver la evidencia y su historial.' : error ? 'Detalle no disponible. Usa Actualizar para reintentar.' : 'Cargando detalle…'}</p>}
       </div></div>
   </section>
 }

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type { Overview, Alert } from '../api/monitoring'
 import { TankCard } from './TankCard'
 import { IncidentThumbnail } from './IncidentThumbnail'
@@ -17,6 +18,25 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
     { label: 'Incidentes abiertos', value: summary.open_incidents, detail: 'Incluye los que están en progreso', icon: 'incident', tone: 'violet' },
   ]
   const activeAlerts = data.alerts.filter(alert => alert.closed_at === null)
+  const previousAlerts = useRef(new Set(activeAlerts.map(alert => alert.id)))
+  const [announcement, setAnnouncement] = useState({ sequence: 0, message: '' })
+  useEffect(() => {
+    const active = data.alerts.filter(alert => alert.closed_at === null)
+    const added = active.filter(alert => !previousAlerts.current.has(alert.id))
+    const removed = [...previousAlerts.current].some(id => !active.some(alert => alert.id === id))
+    previousAlerts.current = new Set(active.map(alert => alert.id))
+    if (added.length) {
+      const message = added.map(alert => {
+        const sensor = data.sensors.find(item => item.id === alert.sensor_id)
+        const tank = data.tanks.find(item => item.id === sensor?.tank_id)
+        return `Nueva alerta ${alert.severity === 'critical' ? 'crítica' : 'de advertencia'}${tank ? ` en ${tank.name}` : ''}: ${alert.message}`
+      }).join(' ')
+      // Replacing only this child also announces distinct alerts with identical wording.
+      setAnnouncement(current => ({ sequence: current.sequence + 1, message }))
+    } else if (removed) {
+      setAnnouncement(current => ({ ...current, message: '' }))
+    }
+  }, [data.alerts, data.sensors, data.tanks])
   return <>
     <section className="stats-grid" aria-label="Indicadores de la residencial">
       {stats.map(stat => <article className="stat-card" key={stat.label}>
@@ -35,7 +55,8 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
       <section id="alerts" className="panel alerts-panel module-section module-alerts" aria-labelledby="alerts-title">
         <ModuleHeading id="alerts-title" icon="alert" eyebrow="ATENCIÓN Y SEGUIMIENTO" title="Alertas activas"
           description="Señales detectadas que requieren revisión humana."><span className="count-pill">{activeAlerts.length}</span></ModuleHeading>
-        {!activeAlerts.length ? <Empty>No hay alertas activas.</Empty> : <ul className="alert-list" aria-live="polite">{activeAlerts.map(alert => {
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true" aria-label="Nuevas alertas"><span key={announcement.sequence}>{announcement.message}</span></p>
+        {!activeAlerts.length ? <Empty>No hay alertas activas.</Empty> : <ul className="alert-list">{activeAlerts.map(alert => {
           const sensor = data.sensors.find(item => item.id === alert.sensor_id)
           return <li key={alert.id}><span className={`alert-icon ${alert.severity}`}><Icon name="alert" /></span><div>
             <span className={`severity-text ${alert.severity}`}>{alert.severity === 'critical' ? 'CRÍTICA' : 'ATENCIÓN'}</span>

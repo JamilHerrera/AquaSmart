@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 10.1 experimental sobre fase 10 integrada, con aplicación local SQLite y lanzador Windows; pendiente de aprobación visual.
+Estado vigente: fase 11.2, estabilización del frontend sobre `8eeec6d` (PR #11), conservando interfaz, aplicación local SQLite y lanzador Windows.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
@@ -10,6 +10,50 @@ Las decisiones y procedimientos remotos anteriores se conservan en
 [10_monitoring_api.md](10_monitoring_api.md) y [09_supabase_setup.md](09_supabase_setup.md).
 
 ## Estructura y responsabilidades
+
+### Estabilización frontend 11.2
+
+La rama `fix/frontend-stabilization` se creó desde main limpio. No cambia backend,
+contratos, base de datos, dependencias ni diseño visible. Se conserva la contribución
+del PR #11 y se corrige el ciclo de vida de su región viva.
+
+- `Dashboard.tsx`: región `status` siempre montada, inicialmente vacía. Compara IDs
+  activos con el conjunto anterior; anuncia solo altas posteriores, con gravedad,
+  tanque y mensaje. Los registros iniciales no se presentan como alertas nuevas.
+  Un hijo identificado permite insertar contenido aun si dos IDs tienen el mismo texto.
+  El polling sin altas no modifica el anunciador; al cerrar/eliminar alertas se limpia
+  su mensaje anterior. La lista visible conserva `ul/li`, sin emitir toda la lista.
+- `SimulationPanel.tsx`: el contador sigue visible, sin aria-live. Una región estable
+  contiene solo ejecución/pausa y escenario confirmado por FastAPI. El texto no cambia
+  con cada ciclo; errores de consulta y del simulador conservan `role=alert`.
+- `IncidentPanel.tsx`: estado explícito del detalle (carga/éxito/error), ligado al ID
+  seleccionado. Un error termina la carga y, si existe, conserva el detalle anterior
+  con advertencia; una respuesta correcta limpia el error. El polling reutiliza una
+  petición en curso en vez de cancelarla cada dos segundos; timeout de ocho segundos.
+  Cambio de selección/desmontaje cancela la lectura. Revisiones y selección vigente
+  descartan respuestas/errores antiguos y lecturas anteriores a un cambio de estado.
+  Los resultados de comandos anteriores no sustituyen el incidente seleccionado.
+- `styles.css`: utilidad `sr-only`, disponible para lectores sin cambiar distribución.
+  Las pruebas de los tres componentes cubren transiciones y mutaciones DOM, además
+  de las integraciones HTTP existentes. No se prueba audio mediante jsdom.
+
+Resultado ejecutado: 54 pruebas frontend aprobadas (51 unitarias y tres integraciones
+HTTP reales), frente a 37 en la auditoría: 17 regresiones adicionales netas. TypeScript,
+Vite y `git diff --check` correctos. Las integraciones usaron backend intacto, SQLite
+nuevo y puerto 18091, sin tocar reportes del usuario. Edge sobre el build temporal
+confirmó región vacía antes de la primera alerta, misma región después y al cerrar,
+cero mutaciones de los anunciadores al actualizar ciclos sin novedades y ausencia de
+overflow en ambos temas a 1440/768/390/360 px. No hubo excepciones JavaScript. La revisión
+de navegador empleó fixtures sintéticos; se distingue de las integraciones HTTP reales.
+No se ejecutó un lector de pantalla, por lo que queda pendiente validar salida audible.
+
+Validación manual: con cero alertas, iniciar Normal y después Nivel bajo/Posible fuga;
+revisar que solo las altas alimenten el anunciador. Los ciclos no deben modificar la
+región de estado. Probar con un lector real inicio, pausa, escenario y errores. Simular
+un fallo de GET del detalle en herramientas del navegador: terminar la carga, conservar
+información previa si existe y recuperar sin error residual al restablecer la petición.
+Cambiar rápidamente de incidente y comprobar que no aparece el detalle anterior.
+La salida audible requiere NVDA/otro lector real; las comprobaciones DOM no la certifican.
 
 ### Capa visual experimental 10.1
 
@@ -63,7 +107,7 @@ Evidencia, rendimiento medido, fallback y validación pendiente se centralizan e
 | frontend/src/main.tsx | Entrada React en StrictMode e importación de estilos. |
 | frontend/src/App.tsx | Navegación adaptable y polling del resumen cada dos segundos, con cancelación y sin solapar peticiones. |
 | frontend/src/api/monitoring.ts | Tipos del cliente y fetch a FastAPI; verifica JSON básico y fuente local. |
-| frontend/src/components/Dashboard.tsx | Indicadores, tarjetas de tanques, sensores, alertas e incidentes basados en la API; la lista de alertas activas usa `aria-live="polite"` para anunciar cambios a lectores de pantalla. |
+| frontend/src/components/Dashboard.tsx | Indicadores, tanques, sensores, alertas e incidentes; anunciador estable separado de la lista visible para altas de alertas. |
 | frontend/src/components/HistoryChart.tsx | Selector de sensor, carga cancelable, gráfico SVG y tabla accesible de muestras. |
 | frontend/src/components/Icon.tsx | Iconos SVG locales sin paquetes ni peticiones externas. |
 | frontend/src/components/SimulationPanel.tsx | Escenarios, comandos iniciar/pausar/reset y explicación de reglas obtenidas del backend. |

@@ -1,5 +1,13 @@
 # Hoja de ruta
 
+## Fase 11.2: estabilización del frontend
+
+Auditoría 11.1 sobre `8eeec6d`; rama `fix/frontend-stabilization` creada desde main limpio.
+Alcance: anunciador estable de alertas, estado IoT sin ruido periódico y recuperación
+del detalle con protección frente a respuestas obsoletas. No backend, SQLite, nuevas
+funciones o dependencias. Evidencia y validación en [guía del código](07_codebase_guide.md#estabilización-frontend-112).
+La aprobación y el commit son manuales; no avanzar de fase automáticamente.
+
 ## Fase 10.1: experimento Glass/IoT
 
 Fase 10 integrada mediante PR #8 (7296950). Main limpio y sincronizado al inicio;
