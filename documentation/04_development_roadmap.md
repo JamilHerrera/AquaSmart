@@ -1,5 +1,14 @@
 # Hoja de ruta
 
+## Fase 11.3: estabilización del backend
+
+Base main limpia `024b80d`, fase 11.2 integrada mediante PR #12; rama
+`fix/backend-stabilization`. Trabajo bloqueante en hilos, métodos públicos de reportes,
+SQLite v2 aditiva, idempotencia persistente con reintento del formulario y salud diferenciada.
+Se conserva límite 20/un worker. No Auth comercial, Supabase, multirresidencial o cambios
+visuales. Capacidad y operación futura: [propuesta](14_local_incident_storage.md#capacidad-conservar-el-límite-antes-de-ampliar).
+Validación/commit manuales pendientes; ninguna fase posterior queda implementada o autorizada.
+
 ## Fase 11.2: estabilización del frontend
 
 Auditoría 11.1 sobre `8eeec6d`; rama `fix/frontend-stabilization` creada desde main limpio.

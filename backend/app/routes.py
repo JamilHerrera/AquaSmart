@@ -132,6 +132,15 @@ def database_health(repository: Annotated[LocalMonitoringRepository, Depends(get
     return DatabaseHealth(status="ok")
 
 
+@router.get("/source-health", response_model=DatabaseHealth)
+def source_health(repository: Annotated[LocalMonitoringRepository, Depends(get_repository)]):
+    try:
+        repository.ping_source()
+    except ValueError:
+        raise HTTPException(503, "Local demo unavailable") from None
+    return DatabaseHealth(status="ok")
+
+
 class SimulationCommand(BaseModel):
     action: Literal["start", "pause", "reset"]
     scenario: Literal["normal", "low_level", "leak", "offline"] = "normal"

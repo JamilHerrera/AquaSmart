@@ -6,6 +6,7 @@ import sqlite3
 from uuid import UUID
 
 from app.schemas import Incident, IncidentEvent
+from app.incident_migrations import SCHEMA_VERSION, migrate_incident_schema
 
 
 class StorageUnavailable(RuntimeError):
@@ -30,18 +31,13 @@ class IncidentStorage:
         except OSError:
             raise StorageUnavailable() from None
         with self.connection(create=True) as db:
+            db.execute("BEGIN IMMEDIATE")
             if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                 raise StorageUnavailable()
-            version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
-                raise StorageUnavailable()
-            if version == 0:
-                if db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchone():
-                    raise StorageUnavailable()
-                db.execute("BEGIN IMMEDIATE")
-                db.execute("CREATE TABLE reports (id TEXT PRIMARY KEY, payload TEXT NOT NULL, photo BLOB CHECK(photo IS NULL OR length(photo)<=1048576))")
-                db.execute("CREATE TABLE events (incident_id TEXT NOT NULL, sequence INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('open','in_progress','resolved')), created_at TEXT NOT NULL, PRIMARY KEY(incident_id, sequence))")
-                db.execute("PRAGMA user_version=1")
+            try:
+                migrate_incident_schema(db)
+            except ValueError:
+                raise StorageUnavailable() from None
 
     @contextmanager
     def connection(self, create=False):
@@ -50,6 +46,7 @@ class IncidentStorage:
             target = str(self.path) if create else self.path.resolve().as_uri() + "?mode=rw"
             with closing(sqlite3.connect(target, uri=not create, timeout=2)) as db:
                 db.execute("PRAGMA synchronous=FULL")
+                db.execute("PRAGMA foreign_keys=ON")
                 with db:
                     yield db
         except (sqlite3.Error, OSError):
@@ -76,15 +73,50 @@ class IncidentStorage:
         except (ValueError, TypeError, KeyError):
             raise StorageUnavailable() from None
 
-    def create(self, report, photo, event, limit):
+    @staticmethod
+    def _replay(db, key, request_hash):
+        if key is None:
+            return None
+        row = db.execute("SELECT request_hash,incident_id FROM report_requests WHERE request_key=?", (str(key),)).fetchone()
+        if row is None:
+            return None
+        if row[0] != request_hash:
+            raise StorageConflict("La clave de idempotencia ya se utilizó con otro contenido.")
+        return UUID(row[1])
+
+    def replay(self, key, request_hash):
+        if key is None:
+            return None
+        with self.connection() as db:
+            return self._replay(db, key, request_hash)
+
+    def create(self, report, photo, event, limit, key=None, request_hash=None):
         payload = Incident.model_validate(report).model_dump_json()
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            existing = self._replay(db, key, request_hash)
+            if existing is not None:
+                return existing
             if db.execute("SELECT count(*) FROM reports").fetchone()[0] >= limit:
                 raise StorageConflict("Se alcanzó el límite de reportes persistentes.")
             db.execute("INSERT INTO reports(id,payload,photo) VALUES(?,?,?)", (str(report["id"]), payload, photo))
             db.execute("INSERT INTO events(incident_id,sequence,status,created_at) VALUES(?,?,?,?)",
                        (str(report["id"]), 1, event["status"], event["created_at"].isoformat()))
+            if key is not None:
+                db.execute("INSERT INTO report_requests(request_key,request_hash,incident_id) VALUES(?,?,?)",
+                           (str(key), request_hash, str(report["id"])))
+            return report["id"]
+
+    def ping(self):
+        """Check the existing file, schema, integrity and ability to obtain a writer lock."""
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION or db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                raise StorageUnavailable()
+            db.execute("SELECT id,payload,photo FROM reports LIMIT 0")
+            db.execute("SELECT incident_id,sequence,status,created_at FROM events LIMIT 0")
+            db.execute("SELECT request_key,request_hash,incident_id FROM report_requests LIMIT 0")
+            db.rollback()  # No rows or schema are modified by this probe.
 
     def append_event(self, identifier, event, expected_status):
         with self.connection() as db:

@@ -1,6 +1,7 @@
 """Bounded local report storage and image sanitation, coordinated by Simulation's lock."""
 import base64
 import binascii
+from hashlib import sha256
 from copy import deepcopy
 from datetime import datetime, timezone
 from io import BytesIO
@@ -90,7 +91,20 @@ class IncidentReports:
                 incident.update(status=events[-1]["status"], updated_at=events[-1]["created_at"])
             incident["has_photo"] = incident["id"] in self.photos
 
-    def create(self, command, data, photo):
+    def replay_detail(self, identifier, data):
+        if identifier not in self.reports:
+            # A committed replay wins even if another storage connection inserted it.
+            self.reports, self.photos, self.changes = self.storage.load()
+        return self.detail(identifier, data)
+
+    def create(self, command, data, photo, key=None):
+        request_hash = sha256(command.model_dump_json().encode("utf-8")).hexdigest() if key is not None else None
+        try:
+            existing = self.storage.replay(key, request_hash)
+        except StorageConflict as error:
+            raise HTTPException(409, str(error)) from None
+        if existing is not None:
+            return self.replay_detail(existing, data)
         if len(self.reports) >= MAX_LOCAL_REPORTS:
             raise HTTPException(409, "Límite de 20 reportes persistentes. Reiniciar no libera espacio; conserva la base y revisa la guía de almacenamiento.")
         sector = next((row for row in data["sectors"] if row["id"] == command.sector_id), None)
@@ -115,9 +129,11 @@ class IncidentReports:
                   "related_alert_id": command.alert_id, "alert_context": alert_message, "has_photo": photo is not None}
         event = {"status": "open", "created_at": now}
         try:
-            self.storage.create(report, photo, event, MAX_LOCAL_REPORTS)
+            committed_id = self.storage.create(report, photo, event, MAX_LOCAL_REPORTS, key, request_hash)
         except StorageConflict as error:
             raise HTTPException(409, str(error)) from None
+        if committed_id != identifier:
+            return self.replay_detail(committed_id, data)
         # Publish only after COMMIT succeeds: failed writes cannot become ghost reports.
         self.reports[identifier] = report
         self.changes[identifier] = [event]

@@ -12,6 +12,49 @@ async function reset() {
 }
 beforeEach(reset)
 afterEach(async () => { cleanup(); await reset() })
+
+it.skipIf(!live)('retries a real committed report with the same key after losing its response', async () => {
+  const originalFetch = globalThis.fetch
+  const baseUrl = import.meta.env.VITE_API_BASE_URL
+  const before = await (await originalFetch(`${baseUrl}/monitoring/overview`)).json()
+  let lostReportId = ''
+  const keys: string[] = []
+  vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+    const [url, options] = args
+    const response = await originalFetch(...args)
+    if (String(url).endsWith('/monitoring/incidents') && options?.method === 'POST') {
+      keys.push(new Headers(options.headers).get('Idempotency-Key') || '')
+      if (!lostReportId) {
+        lostReportId = (await response.clone().json()).id
+        throw new Error('Synthetic response loss after real COMMIT')
+      }
+    }
+    return response
+  })
+  try {
+    render(<App />)
+    await screen.findByText('15%', {}, { timeout: 10000 })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reportar incidente →' })[0])
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Reintento idempotente sintético' } })
+    fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Reporte sintético cuya primera confirmación se descarta.' } })
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAI0lEQVR4nGNkYPjPQApgIkk1w6gG4gATkergYFQDMYDkUAIAPjABH26QQDYAAAAASUVORK5CYII='), character => character.charCodeAt(0))
+    fireEvent.change(screen.getByLabelText(/Fotografía opcional/), { target: { files: [new File([png], 'synthetic.png', { type: 'image/png' })] } })
+    await screen.findByAltText('Vista previa de la fotografía seleccionada')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
+    await screen.findByText(/No se confirmó el reporte/, {}, { timeout: 10000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
+    await screen.findByText('Reporte creado. Puedes consultar su seguimiento.', {}, { timeout: 10000 })
+    expect(keys).toHaveLength(2)
+    expect(keys[0]).toBeTruthy()
+    expect(keys[1]).toBe(keys[0])
+    const after = await (await originalFetch(`${baseUrl}/monitoring/overview`)).json()
+    expect(after.incidents.length).toBe(before.incidents.length + 1)
+    expect(after.incidents.find((item: { id: string }) => item.id === lostReportId).has_photo).toBe(true)
+    expect((await originalFetch(`${baseUrl}/monitoring/incidents/${lostReportId}/photo`)).status).toBe(200)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+}, 25000)
 it.skipIf(import.meta.env.VITE_LIVE_TEST !== 'true')(
   'renders the real FastAPI seed and changes history without mocking fetch',
   async () => {

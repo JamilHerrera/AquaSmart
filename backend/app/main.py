@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from app.routes import router
 from app.incident_routes import router as incident_router
@@ -17,7 +18,7 @@ from app.incident_storage import StorageUnavailable
 async def lifespan(application):
     task = None
     if os.environ.get("AQUASMART_DATA_SOURCE") == "local":
-        get_simulation()  # Initialize once before accepting concurrent HTTP requests.
+        await run_in_threadpool(get_simulation)  # Initialize once before accepting requests.
         task = asyncio.create_task(simulation_worker())
     try:
         yield
@@ -26,7 +27,7 @@ async def lifespan(application):
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
-            get_simulation().pause()
+            await run_in_threadpool(get_simulation().pause)
 
 
 app = FastAPI(title="AquaSmart API", lifespan=lifespan)
@@ -34,7 +35,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["GET", "POST", "PATCH"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     allow_credentials=False,
     expose_headers=["X-AquaSmart-Source"],
 )

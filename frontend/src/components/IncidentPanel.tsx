@@ -92,6 +92,7 @@ export function IncidentPanel({ data, context, selectedId, refreshKey, onSelect,
 }
 
 function ReportForm({ data, context, onCreated }: { data: Overview; context: ReportContext; onCreated: (id: string) => void }) {
+  const pendingSubmission = useRef<{ input: ReportInput; key: string } | null>(null)
   const [sector, setSector] = useState(context.sector_id || data.sectors[0]?.id || '')
   const [tank, setTank] = useState(context.tank_id || '')
   const [location, setLocation] = useState<[number, number] | null>(context.latitude !== undefined && context.longitude !== undefined ? [context.latitude, context.longitude] : null)
@@ -119,7 +120,14 @@ function ReportForm({ data, context, onCreated }: { data: Overview; context: Rep
     const input: ReportInput = { title: String(fields.get('title')).trim(), description: String(fields.get('description')).trim(), category: String(fields.get('category')),
       sector_id: sector, tank_id: tank || null, latitude: location[0], longitude: location[1], ...(context.alert_id ? { alert_id: context.alert_id } : {}), ...(photo ? { photo_base64: photo.split(',')[1] } : {}) }
     setBusy(true)
-    try { const created = await createReport(input, AbortSignal.timeout(15000)); onCreated(created.id); form.reset(); setPhoto(''); setSuccess(true) }
+    try {
+      if (!pendingSubmission.current || JSON.stringify(pendingSubmission.current.input) !== JSON.stringify(input)) {
+        pendingSubmission.current = { input, key: crypto.randomUUID() }
+      }
+      const created = await createReport(input, AbortSignal.timeout(15000), pendingSubmission.current.key)
+      pendingSubmission.current = null
+      onCreated(created.id); form.reset(); setPhoto(''); setSuccess(true)
+    }
     catch { setError('No se confirmó el reporte. Revisa campos, ubicación cercana a la residencial, imagen (máximo 4096 px por lado y 8 MP), límite de 20 reportes y almacenamiento local. Conserva el borrador y actualiza antes de reintentar.') }
     finally { setBusy(false) }
   }
