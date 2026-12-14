@@ -13,6 +13,11 @@ import urllib.error
 import urllib.request
 import webbrowser
 
+try:
+    from tools.windows_job import WindowsJob
+except ModuleNotFoundError:
+    from windows_job import WindowsJob
+
 ROOT = Path(__file__).resolve().parents[2]
 HOST = "127.0.0.1"
 PORTS = (8000, 5173)
@@ -137,24 +142,37 @@ def local_response(url):
 
 
 class DemoSession:
-    def __init__(self, root, python, node, ports=PORTS):
+    def __init__(self, root, python, node, ports=PORTS, data_dir=None):
         self.root, self.python, self.node = root, python, node
         self.backend_port, self.frontend_port = ports
         self.processes = []
         self.logs = []
+        self.jobs = {}
+        self.data_dir = data_dir
+        self.shutdown_report = None
 
     def start(self):
         require_free_ports((self.backend_port, self.frontend_port))
         environment = local_environment(self.backend_port)
-        commands = [("backend", [str(self.python), "-m", "uvicorn", "app.main:app", "--app-dir", str(self.root / "backend"), "--host", HOST, "--port", str(self.backend_port), "--workers", "1", "--no-access-log"]),
-                    ("frontend", [str(self.node), str(self.root / "frontend/node_modules/vite/bin/vite.js"), "--host", HOST, "--port", str(self.frontend_port), "--strictPort"])]
+        if self.data_dir is not None:
+            environment["AQUASMART_LOCAL_DATA_DIR"] = str(self.data_dir)
+        helper = str(self.root / "backend/tools/service_host.py")
+        common = ["--root", str(self.root), "--host", HOST, "--node", str(self.node)]
+        commands = [("backend", [str(self.python), helper, "backend", *common, "--port", str(self.backend_port)]),
+                    ("frontend", [str(self.python), helper, "frontend", *common, "--port", str(self.frontend_port), "--strictPort"])]
         try:
+            log_directory = Path(self.data_dir) if self.data_dir is not None else self.root / ".aquasmart"
+            log_directory.mkdir(parents=True, exist_ok=True)
             for name, command in commands:
-                log = (self.root / f".aquasmart/{name}.log").open("w", encoding="utf-8")
+                log = (log_directory / f"{name}.log").open("w", encoding="utf-8")
                 self.logs.append(log)
-                process = subprocess.Popen(command, cwd=self.root / ("frontend" if name == "frontend" else "."), env=environment,
-                    stdout=log, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+                job = WindowsJob()
+                self.jobs[name] = job
+                process = job.spawn(command, cwd=self.root, env=environment, stdin=subprocess.PIPE,
+                                    text=True, encoding="utf-8", stdout=log, stderr=subprocess.STDOUT)
                 self.processes.append((name, process))
+                process.stdin.write("START\n")
+                process.stdin.flush()
             self.wait_ready()
         except BaseException as error:
             self.stop()
@@ -184,18 +202,70 @@ class DemoSession:
     def status(self):
         return [(name, process.poll() is None) for name, process in self.processes]
 
-    def stop(self):
-        # Popen keeps the OS process handle. Never look up/kill a PID from a file or a port.
-        for _, process in reversed(self.processes):
-            if process.poll() is None:
-                process.terminate()
+    def stop(self, grace_timeout=20, force_timeout=5):
+        if self.shutdown_report is not None:
+            return self.shutdown_report
+        report = {"gradual": [], "forced": [], "previously_exited": [], "ports_free": False, "owned_trees_empty": False}
+        pending = []
+        try:
+            for name, process in reversed(self.processes):
+                job = self.jobs[name]
+                if process.poll() is not None and job.active_count() == 0:
+                    report["previously_exited"].append(name)
+                    continue
+                pending.append((name, process, job))
                 try:
-                    process.wait(timeout=8)
+                    process.stdin.write("STOP\n")
+                    process.stdin.flush()
+                except (BrokenPipeError, OSError, ValueError):
+                    print(f"{name}: canal de cierre no disponible; esperando salida antes de forzar.")
+            deadline = time.monotonic() + grace_timeout
+            while pending and time.monotonic() < deadline:
+                for item in pending[:]:
+                    name, process, job = item
+                    if process.poll() is not None and job.active_count() == 0:
+                        report["gradual" if process.returncode == 0 else "previously_exited"].append(name)
+                        pending.remove(item)
+                if pending:
+                    try:
+                        time.sleep(.1)
+                    except KeyboardInterrupt:
+                        print("Cierre en curso; se conserva el plazo para completar solicitudes.")
+            for name, process, job in pending:
+                print(f"{name}: plazo agotado; cierre FORZADO del arbol propio. Revisar solicitudes no confirmadas.")
+                report["forced"].append(name)
+                job.terminate()
+                try:
+                    process.wait(timeout=force_timeout)
                 except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
-        for log in self.logs:
-            log.close()
+                    # Only our retained Popen handle, never a PID lookup or port owner.
+                    process.terminate()
+                    try:
+                        process.wait(timeout=force_timeout)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait(timeout=force_timeout)
+            deadline = time.monotonic() + force_timeout
+            while any(job.active_count() for job in self.jobs.values()) and time.monotonic() < deadline:
+                time.sleep(.05)
+            report["owned_trees_empty"] = all(job.active_count() == 0 for job in self.jobs.values())
+        finally:
+            for job in self.jobs.values():
+                job.close()  # Last-resort containment also covers an unexpected supervisor exit.
+            for _, process in self.processes:
+                if process.stdin:
+                    process.stdin.close()
+            for log in self.logs:
+                log.close()
+        try:
+            require_free_ports((self.backend_port, self.frontend_port))
+            report["ports_free"] = True
+        except LauncherError:
+            print("No se confirmo la liberacion de los puertos. No se termina al ocupante; revisar antes de reiniciar.")
+        for name in report["gradual"]:
+            print(f"{name}: cierre gradual confirmado; servicio y descendientes finalizados.")
+        self.shutdown_report = report
+        return report
 
 
 def open_dashboard(url):

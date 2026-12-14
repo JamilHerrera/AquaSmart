@@ -1,5 +1,16 @@
 # Hoja de ruta
 
+## Fase 11.4: integración continua y estabilidad operacional
+
+Base: fase 11.3 integrada mediante PR #13, commit `30417b0`. Trabajo local en
+`ci/operational-stability`: workflow Windows, HTTP obligatorio, cierre cooperativo
+Uvicorn/Vite y contención de descendientes propios. Sin cambios visuales o de negocio.
+Publicación, ejecución real en GitHub y protección manual de main pendientes:
+[guía CI](17_continuous_integration.md). No se modificaron ajustes remotos.
+La siguiente fase requiere autorización; antes de publicar comercialmente, priorizar
+autenticación, autorización y aislamiento por residencial. Supabase, RA y Docker
+conservan su estado pendiente y no forman parte de esta fase.
+
 ## Fase 11.3: estabilización del backend
 
 Base main limpia `024b80d`, fase 11.2 integrada mediante PR #12; rama

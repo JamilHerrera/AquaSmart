@@ -1,6 +1,31 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 11.3, estabilización del backend sobre `024b80d` (PR #12), conservando frontend 11.2, aplicación local SQLite y lanzador Windows.
+Estado vigente: fase 11.4, integración continua y estabilidad operacional sobre `30417b0` (PR #13). Conserva frontend, SQLite, contratos y reglas IoT.
+
+## Integración continua y procesos Windows (11.4)
+
+- `.github/workflows/validation.yml`: un job Windows, PR hacia main, push main y manual;
+  acciones oficiales fijadas a SHA, cachés de descargas, permisos de lectura.
+- `backend/tools/run_ci.py`: suites completas y reportes obligatorios sin omisiones,
+  HTTP real con puertos/datos temporales, cierre verificado, TypeScript y build.
+- `windows_job.py`: encapsula APIs estándar Windows mediante ctypes; Jobs anónimos
+  contienen descendientes, con cierre de handles como última contención.
+- `service_host.py`: se une al Job antes de crear servicios; recibe START/STOP por stdin
+  privado. Uvicorn recibe should_exit y espera solicitudes/lifespan pendientes.
+- `vite_service.mjs`: reutiliza Vite instalado, abre el servidor y espera server.close().
+- `demo_launcher.py`: mantiene BAT, ESTADO/ABRIR/DETENER; solicita parada de ambos
+  servicios, espera 20 segundos, informa fallback forzado y verifica árboles/puertos.
+  Los logs y caché Vite usan el directorio local; CI proporciona uno temporal aislado.
+- `test_launcher_processes.py`: procesos nativos, reinicio, fallos parciales, BAT en ruta
+  con espacios, reporte/foto pendientes, SQLite y árbol forzado sin afectar un proceso ajeno.
+  `test_demo_launcher.py` cubre también dobles/errores/Ctrl+C; `test_ci_workflow.py`
+  comprueba sintaxis JSON compatible con YAML, estructura y rechazo de pruebas omitidas.
+
+Flujo: workflow → run_ci → pytest/generador → hosts privados + Vitest HTTP → cierre →
+TypeScript/build. El Job exterior contiene incluso descendientes de pruebas fallidas.
+No hay endpoint HTTP de apagado, nuevas dependencias ni acceso a la base personal.
+Configuración, comandos, costos y límites: [CI](17_continuous_integration.md).
+Colaboración: [CONTRIBUTING](../CONTRIBUTING.md). Operación: [lanzador](13_demo_launcher.md).
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).

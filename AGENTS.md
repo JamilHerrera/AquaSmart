@@ -30,6 +30,10 @@ Proyecto académico de Tecnologías Emergentes, CEUTEC Honduras. Prototipo de ge
 
 
 ## Desarrollo colaborativo permanente
+
+- Fase 11.4: validar con `backend/tools/run_ci.py` en Windows y bases/puertos temporales. Las integraciones HTTP no pueden omitirse silenciosamente. No detener la instancia personal para probar el lanzador.
+- Mantener acciones fijadas a SHA y permisos mínimos; no secretos, pull_request_target ni runners privilegiados. Ver [CI](documentation/17_continuous_integration.md) y [colaboración](CONTRIBUTING.md).
+- Conservar cierre por canal privado STOP, espera acotada y Job Objects propios. Nunca adoptar ni terminar procesos por nombre, PID almacenado o puerto. Distinguir cierre cooperativo de fallback forzado.
 - AquaSmart debe poder clonarse y ejecutarse en las computadoras de los compañeros con GitHub, GitHub Desktop y VS Code. Cada agente Codex debe leer AGENTS.md y la documentación pertinente antes de modificar código.
 - Evitar rutas absolutas dependientes de una computadora. Usar rutas relativas al repositorio y configuración local para recursos privados; no versionar certificados o credenciales personales.
 - Mantener .env.example sin secretos y documentar versiones, dependencias, instalación, configuración, ejecución y pruebas reproducibles. No añadir servicios de pago ni dependencias sin necesidad justificada.
