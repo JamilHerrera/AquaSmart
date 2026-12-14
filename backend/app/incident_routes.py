@@ -4,7 +4,8 @@ import os
 from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import ValidationError
-from app.incident_reports import ReportCreate, StatusChange, sanitize_photo
+from starlette.concurrency import run_in_threadpool
+from app.incident_reports import ReportCreate, StatusChange
 from app.schemas import IncidentDetail
 from app.simulation import get_simulation
 
@@ -30,6 +31,10 @@ async def read_command(request, model):
         if len(payload) + len(chunk) > 3_000_000:
             raise HTTPException(413, "Solicitud demasiado grande.")
         payload.extend(chunk)
+    return await run_in_threadpool(parse_command, payload, model)
+
+
+def parse_command(payload, model):
     try:
         return model.model_validate(json.loads(payload))
     except (ValidationError, ValueError, UnicodeError):
@@ -37,39 +42,51 @@ async def read_command(request, model):
         raise HTTPException(422, "Revisa los campos obligatorios, formatos y límites del reporte.") from None
 
 
+def idempotency_key(request):
+    values = request.headers.getlist("idempotency-key")
+    if not values:
+        return None
+    try:
+        if len(values) != 1 or len(values[0]) != 36:
+            raise ValueError()
+        return UUID(values[0])
+    except ValueError:
+        raise HTTPException(400, "Idempotency-Key debe ser un UUID válido.") from None
+
+
+def create_local_report(command, key):
+    return get_simulation().create_report(command, key)
+
+
+def update_local_report(identifier, command):
+    return get_simulation().change_report_status(identifier, command)
+
+
 @router.post("", response_model=IncidentDetail, status_code=201)
 async def create_report(request: Request, response: Response):
     require_local(request, response)
+    key = idempotency_key(request)
     command = await read_command(request, ReportCreate)
-    photo = sanitize_photo(command.photo_base64)
-    engine = get_simulation()
-    with engine._lock:
-        return engine.reports.create(command, engine._data, photo)
+    return await run_in_threadpool(create_local_report, command, key)
 
 
 @router.get("/{incident_id}", response_model=IncidentDetail)
 def incident_detail(incident_id: UUID, request: Request, response: Response):
     require_local(request, response)
-    engine = get_simulation()
-    with engine._lock:
-        return engine.reports.detail(incident_id, engine._data)
+    return get_simulation().report_detail(incident_id)
 
 
 @router.patch("/{incident_id}/status", response_model=IncidentDetail)
 async def change_status(incident_id: UUID, request: Request, response: Response):
     require_local(request, response)
     command = await read_command(request, StatusChange)
-    engine = get_simulation()
-    with engine._lock:
-        return engine.reports.change_status(incident_id, command, engine._data)
+    return await run_in_threadpool(update_local_report, incident_id, command)
 
 
 @router.get("/{incident_id}/photo")
 def incident_photo(incident_id: UUID, request: Request, response: Response):
     require_local(request, response)
-    engine = get_simulation()
-    with engine._lock:
-        photo = engine.reports.photos.get(incident_id)
+    photo = get_simulation().report_photo(incident_id)
     if photo is None:
         raise HTTPException(404, "Fotografía no disponible.")
     return Response(photo, media_type="image/jpeg", headers={

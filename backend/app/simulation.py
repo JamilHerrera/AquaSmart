@@ -6,9 +6,10 @@ from functools import lru_cache
 import math
 from threading import RLock
 from uuid import uuid4
+from starlette.concurrency import run_in_threadpool
 from app.anomaly_rules import AnomalyRules, RuleSettings
 from app.demo_seed import load_demo_seed
-from app.incident_reports import IncidentReports
+from app.incident_reports import IncidentReports, sanitize_photo
 
 INTERVAL_SECONDS = 2
 MAX_READINGS_PER_SENSOR = 120
@@ -40,6 +41,28 @@ class Simulation:
                     "interval_seconds": INTERVAL_SECONDS, "last_tick": self.last_tick,
                     "max_readings_per_sensor": MAX_READINGS_PER_SENSOR,
                     "rules": self.settings.model_dump(), "last_error": self.last_error}
+
+    def create_report(self, command, idempotency_key=None):
+        # Image CPU work precedes the lock. Only a completed, validated photo can be stored.
+        photo = sanitize_photo(command.photo_base64)
+        with self._lock:
+            return self.reports.create(command, self._data, photo, idempotency_key)
+
+    def report_detail(self, identifier):
+        with self._lock:
+            return self.reports.detail(identifier, self._data)
+
+    def change_report_status(self, identifier, command):
+        with self._lock:
+            return self.reports.change_status(identifier, command, self._data)
+
+    def report_photo(self, identifier):
+        with self._lock:
+            return self.reports.photos.get(identifier)
+
+    def check_storage(self):
+        # Storage creates and closes its own connection in this calling thread.
+        self.reports.storage.ping()
 
     def start(self, scenario):
         if scenario not in ("normal", "low_level", "leak", "offline"):
@@ -150,8 +173,8 @@ def get_simulation():
 async def simulation_worker():
     while True:
         await asyncio.sleep(INTERVAL_SECONDS)
-        simulation = get_simulation()
+        simulation = await run_in_threadpool(get_simulation)
         try:
-            simulation.tick()
+            await run_in_threadpool(simulation.tick)
         except Exception:
-            simulation.fail_safely()
+            await run_in_threadpool(simulation.fail_safely)

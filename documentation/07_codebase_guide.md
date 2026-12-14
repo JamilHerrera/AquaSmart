@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 11.2, estabilización del frontend sobre `8eeec6d` (PR #11), conservando interfaz, aplicación local SQLite y lanzador Windows.
+Estado vigente: fase 11.3, estabilización del backend sobre `024b80d` (PR #12), conservando frontend 11.2, aplicación local SQLite y lanzador Windows.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
@@ -10,6 +10,41 @@ Las decisiones y procedimientos remotos anteriores se conservan en
 [10_monitoring_api.md](10_monitoring_api.md) y [09_supabase_setup.md](09_supabase_setup.md).
 
 ## Estructura y responsabilidades
+
+### Estabilización backend 11.3
+
+- `incident_routes.py`: guardas y streaming acotado; parsing y operaciones bloqueantes
+  mediante el thread pool existente. No accede a `_lock`/`_data` del motor.
+- `simulation.py`: métodos públicos de creación, consulta, foto y transición de reportes;
+  Pillow antes del lock y serialización de cambios/caché dentro de él. El worker IoT
+  ejecuta ticks en hilos sin cambiar las fórmulas, escenarios o límites.
+- `incident_migrations.py` (nuevo): versiones 0/1 → 2, con tabla aditiva de idempotencia;
+  `incident_storage.py`: transacción, restricción de claves y probe del archivo existente.
+- `incident_reports.py`: hash del comando validado, replay antes de validaciones variables
+  y límite; sin publicación en caché antes de COMMIT. El replay devuelve el detalle actual.
+- `main.py`: arranque/parada síncronos delegados y encabezado opcional permitido en CORS;
+  `routes.py`/`local_repository.py`: proceso, fuente y SQLite diferenciados.
+- `frontend/src/api/monitoring.ts` y `ReportForm` en `IncidentPanel.tsx`: cambio mínimo
+  para enviar UUID opcional y reutilizarlo al reintentar sin cambios tras perder respuesta.
+  No cambia diseño ni guarda la clave fuera de la instancia del formulario.
+- Pruebas nuevas: `test_backend_stabilization.py`, `test_report_idempotency.py` y
+  `test_incident_migrations.py`; helper HTTP de persistencia admite encabezados opcionales.
+  Frontend añade regresiones del formulario y una integración real de respuesta perdida.
+
+Flujo: cuerpo validado en hilo → foto saneada sin lock → RLock → búsqueda de replay o
+transacción reporte/foto/evento/clave → COMMIT → caché → respuesta. Migraciones de arranque,
+contratos HTTP, recuperación y límites: [almacenamiento local](14_local_incident_storage.md).
+No se incorporan dependencias, autenticación comercial o fuentes remotas. Los recuentos
+de las fases siguientes se conservan como evidencia histórica, no pruebas de esta fase.
+
+Validación 11.3 ejecutada: 278 pruebas backend (252 anteriores + 26 nuevas), 59 frontend
+(55 unitarias y cuatro integraciones HTTP reales) y 15 del generador SQL, todas aprobadas.
+TypeScript/Vite y `git diff --check` correctos. La nueva integración descarta la respuesta
+de un POST realmente confirmado y reenvía desde React con la misma clave: persiste un solo
+reporte con foto. Se verifican reinicios reales, rollback de migración/creación, carreras
+HTTP y conexiones SQLite independientes. Permanece un aviso Starlette/HTTPX existente.
+No se certifican carga comercial, varios workers, fallos físicos de disco ni reintentos
+tras recargar la página; no se usaron datos personales o Supabase.
 
 ### Estabilización frontend 11.2
 

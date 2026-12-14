@@ -18,19 +18,19 @@ export interface Overview {
 }
 export interface History { data_source: 'synthetic'; sensor_id: string; unit: '%' | 'L/min'; items: Reading[]; has_more: boolean }
 
-async function request(path: string, signal: AbortSignal, body?: object, method = 'POST'): Promise<unknown> {
+async function request(path: string, signal: AbortSignal, body?: object, method = 'POST', idempotencyKey?: string): Promise<unknown> {
   const baseUrl = import.meta.env.VITE_API_BASE_URL
   if (!baseUrl) throw new Error('Configura VITE_API_BASE_URL para conectar con FastAPI.')
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/monitoring/${path}`, {
-    signal, ...(body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+    signal, ...(body ? { method, headers: { 'Content-Type': 'application/json', ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) }, body: JSON.stringify(body) } : {}),
   })
   if (!response.ok) throw new Error('FastAPI no está disponible o el modo local no está habilitado.')
   if (response.headers.get('X-AquaSmart-Source') !== 'local') throw new Error('Se requiere la fuente local explícita.')
   return response.json()
 }
 
-export async function createReport(input: ReportInput, signal: AbortSignal): Promise<IncidentDetail> {
-  return await request('incidents', signal, input) as IncidentDetail
+export async function createReport(input: ReportInput, signal: AbortSignal, idempotencyKey?: string): Promise<IncidentDetail> {
+  return await request('incidents', signal, input, 'POST', idempotencyKey) as IncidentDetail
 }
 export async function fetchIncident(id: string, signal: AbortSignal): Promise<IncidentDetail> {
   return await request(`incidents/${encodeURIComponent(id)}`, signal) as IncidentDetail

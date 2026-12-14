@@ -40,5 +40,8 @@ class LocalMonitoringRepository:
         return rows[offset:offset + limit]
 
     def ping(self):
-        # Source availability only; this does not certify any remote database.
-        return None
+        get_simulation().check_storage()
+
+    def ping_source(self):
+        if not self._data.get("residentials") or any(table not in self._data for table in PUBLIC_MODELS):
+            raise ValueError("Local demo unavailable")

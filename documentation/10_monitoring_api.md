@@ -1,5 +1,21 @@
 # API de monitoreo — fase 03.1
 
+## Contratos vigentes: estabilización 11.3
+
+Los apartados de fases 03–05 siguientes son historial. Actualmente hay reportes locales
+persistentes y simulación funcional. GET `/health` sigue comprobando el proceso;
+GET `/monitoring/source-health` añade salud de la fuente demostrativa;
+GET `/monitoring/database-health` comprueba SQLite existente en vez de un ping vacío.
+Las respuestas de salud exitosas conservan `{"status":"ok"}`; errores SQLite devuelven
+503 saneado, sin rutas ni detalles del driver. Ningún probe abre conexiones remotas.
+
+POST `/monitoring/incidents` admite `Idempotency-Key` UUID opcional, permitido en CORS
+solo para los orígenes locales existentes. Repetición válida: 201, mismo recurso y estado
+actual; contenido diferente: 409; clave inválida: 400. Sin clave se conserva el contrato
+anterior. GET de detalle/foto y PATCH de estado no cambian. No se añaden campos a los
+modelos públicos ni se exponen hashes/claves en las respuestas.
+Semántica, compatibilidad y reintentos del cliente en [almacenamiento](14_local_incident_storage.md#idempotencia-de-creación).
+
 ## Estado vigente de fase 05
 
 El monitoreo local ahora incluye mapa Leaflet, simulación IoT y reglas configurables.

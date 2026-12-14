@@ -1,6 +1,14 @@
 # Arquitectura y decisiones
 
-## Arquitectura vigente al cierre de fase 10
+## Arquitectura vigente: estabilización 11.3
+
+Fase 11.2 integrada mediante PR #12 (`024b80d`). La fase 11.3 conserva el monolito:
+las rutas delegan operaciones bloqueantes al thread pool existente y utilizan métodos
+públicos del motor. SQLite v2 añade únicamente metadatos idempotentes en la misma
+transacción del reporte. React conserva la clave de un envío no confirmado mientras el
+formulario permanezca montado. No cambia el diseño, la simulación ni la fuente remota.
+Salud diferenciada, orden de locks, migración, capacidad y límites se centralizan en
+[almacenamiento local](14_local_incident_storage.md#concurrencia-y-disponibilidad).
 
 La fase 10.1 añade `glass.css` como capa experimental después de los estilos existentes.
 Solo SimulationPanel expone `running` como atributo de presentación para CSS; no incorpora

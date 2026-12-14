@@ -137,10 +137,10 @@ def isolated_server(directory, port):
                 process.wait(timeout=10)
 
 
-def http(port, path, payload=None, method=None):
+def http(port, path, payload=None, method=None, headers=None):
     opener = build_opener(ProxyHandler({}))
     request = Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(payload).encode() if payload is not None else None,
-                      headers={"Content-Type": "application/json"}, method=method)
+                      headers={"Content-Type": "application/json", **(headers or {})}, method=method)
     with opener.open(request, timeout=3) as response:
         body = response.read()
         return body if path.endswith("/photo") else json.loads(body)

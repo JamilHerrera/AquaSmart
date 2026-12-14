@@ -48,6 +48,54 @@ it('previews, removes and replaces an optional photo without sending it before s
   expect(request).not.toHaveBeenCalled()
 })
 
+it.each([false, true])('reuses the idempotency key after a lost response, with photo=%s', async withPhoto => {
+  const request = setup()
+  fireEvent.click(screen.getByText('Elegir ubicación ficticia'))
+  if (withPhoto) {
+    fireEvent.change(screen.getByLabelText(/Fotografía opcional/), { target: { files: [new File(['synthetic-only'], 'demo.png', { type: 'image/png' })] } })
+    await screen.findByAltText('Vista previa de la fotografía seleccionada')
+  }
+  request.mockRejectedValueOnce(new Error('response lost')).mockResolvedValue({ ok: true, headers: new Headers({ 'X-AquaSmart-Source': 'local' }), json: async () => ({ id: 'replayed' }) })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
+  await screen.findByText(/No se confirmó el reporte/)
+  fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
+  await screen.findByText('Reporte creado. Puedes consultar su seguimiento.')
+  const first = request.mock.calls[0][1] as RequestInit
+  const second = request.mock.calls[1][1] as RequestInit
+  const key = new Headers(first.headers).get('Idempotency-Key')
+  expect(key).toMatch(/^[0-9a-f-]{36}$/)
+  expect(new Headers(second.headers).get('Idempotency-Key')).toBe(key)
+  expect(second.body).toBe(first.body)
+})
+
+it('uses a new idempotency key when the submitted content changes after failure', async () => {
+  const request = setup()
+  request.mockRejectedValue(new Error('response lost'))
+  fireEvent.click(screen.getByText('Elegir ubicación ficticia'))
+  fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
+  await screen.findByText(/No se confirmó el reporte/)
+  fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Otro reporte sintético' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+  const keys = request.mock.calls.map(([, options]) => new Headers((options as RequestInit).headers).get('Idempotency-Key'))
+  expect(keys[0]).toBeTruthy()
+  expect(keys[1]).not.toBe(keys[0])
+})
+
+it('does not reuse a confirmed key for a later intentional submission', async () => {
+  const request = setup()
+  request.mockResolvedValue({ ok: true, headers: new Headers({ 'X-AquaSmart-Source': 'local' }), json: async () => ({ id: 'confirmed' }) })
+  fireEvent.click(screen.getByText('Elegir ubicación ficticia'))
+  fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
+  await screen.findByText('Reporte creado. Puedes consultar su seguimiento.')
+  fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Reporte sintético' } })
+  fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Descripción ficticia de una revisión pendiente.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+  const keys = request.mock.calls.map(([, options]) => new Headers((options as RequestInit).headers).get('Idempotency-Key'))
+  expect(keys[1]).not.toBe(keys[0])
+})
+
 function incident(id: string): IncidentDetail {
   return { id, title: `Incidente ${id}`, sector_id: 'sector', tank_id: null, description: `Descripción de ${id}`,
     status: 'open', created_at: '2026-12-10T18:00:00Z', latitude: 15.502, longitude: -88.032, history: [] }

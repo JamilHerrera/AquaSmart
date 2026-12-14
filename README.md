@@ -1,6 +1,6 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 11.2: estabilización del frontend**. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 11.3: estabilización del backend**. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
@@ -20,6 +20,12 @@ La estabilización separa los anuncios de nuevas alertas de la lista visible y e
 anunciar cada ciclo IoT. El detalle de incidentes conserva información previa ante fallos
 y limpia errores al recuperar. No requiere instalación adicional. Implementación, pruebas
 y pasos de validación accesible: [guía del código](documentation/07_codebase_guide.md#estabilización-frontend-112).
+
+La fase 11.3 mantiene el diseño y añade reintentos idempotentes de reportes, trabajo
+bloqueante fuera del event loop y probes de salud diferenciados. **Respaldar SQLite con
+la instancia cerrada antes del primer arranque:** la migración aditiva v1 → v2 conserva
+reportes y fotos, pero el código antiguo no abre v2. No hay paquetes nuevos ni operaciones
+en Supabase. Procedimiento y límites: [almacenamiento local](documentation/14_local_incident_storage.md).
 
 ## Clonar e instalar
 
