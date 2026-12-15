@@ -3,7 +3,7 @@ import { measurementTime } from './HistoryChart'
 import { formatMeasurement } from '../measurementFormat'
 import { TankWater } from './TankWater'
 
-export function TankCard({ tank, data }: { tank: Tank; data: Overview }) {
+export function TankCard({ tank, data, onVisualize }: { tank: Tank; data: Overview; onVisualize?(): void }) {
   const sensors = data.sensors.filter(sensor => sensor.tank_id === tank.id)
   const sensor = sensors.find(item => item.measurement_kind === 'level')
   const level = sensor?.latest_reading?.value ?? null
@@ -17,5 +17,6 @@ export function TankCard({ tank, data }: { tank: Tank; data: Overview }) {
       <div className="tank-level"><strong>{level === null ? '—' : `${formatMeasurement(level)}%`}</strong><span>nivel sintético</span><small>Capacidad {tank.capacity_m3} m³</small></div></div>
     <div className="tank-flows"><span>↓ Entrada<strong>{flow('inlet')}</strong></span><span>↑ Salida<strong>{flow('outlet')}</strong></span></div>
     <div className="tank-meta"><span>{sensor?.latest_reading ? measurementTime(sensor.latest_reading.measured_at) : 'Sin hora registrada'}</span></div>
+    {onVisualize && <button className="refresh-button" onClick={onVisualize} aria-label={`Visualización 3D de ${tank.name}`}>Visualización 3D</button>}
   </article>
 }

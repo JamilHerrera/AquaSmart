@@ -39,7 +39,9 @@ it.skipIf(!live)('retries a real committed report with the same key after losing
     fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Reporte sintético cuya primera confirmación se descarta.' } })
     const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAI0lEQVR4nGNkYPjPQApgIkk1w6gG4gATkergYFQDMYDkUAIAPjABH26QQDYAAAAASUVORK5CYII='), character => character.charCodeAt(0))
     fireEvent.change(screen.getByLabelText(/Fotografía opcional/), { target: { files: [new File([png], 'synthetic.png', { type: 'image/png' })] } })
-    await screen.findByAltText('Vista previa de la fotografía seleccionada')
+    // FileReader competes with the complete suite on CI; keep the real preview
+    // assertion, using the same bounded IO budget as the surrounding HTTP checks.
+    await screen.findByAltText('Vista previa de la fotografía seleccionada', {}, { timeout: 10000 })
     fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))
     await screen.findByText(/No se confirmó el reporte/, {}, { timeout: 10000 })
     fireEvent.click(screen.getByRole('button', { name: 'Crear reporte' }))

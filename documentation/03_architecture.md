@@ -1,5 +1,36 @@
 # Arquitectura y decisiones
 
+> Fase 12.2.3 vigente: visor 3D conservado y ArUco experimental integrado mediante
+> Escanear tanque. AR.js permanece aislado. Reconocimiento inicial de IDs 0/1/2
+> confirmado por el usuario; superposición física pendiente.
+> [Arquitectura, guardas, archivos, pruebas y validación](22_aruco_tank_scanner.md).
+
+## Estabilización RA 12.2.1
+
+`trackingStability.ts` separa confirmación/retención/interpolación de pose de la cámara.
+`cameraDiagnostics.ts` define perfiles y una allowlist de metadata, sin identidad de
+dispositivos. Session integra ambos sin nuevo polling y escala solo el grupo RA.
+TankViewer controla patrón/perfil y diagnóstico cerrado. Generador estándar produce
+vector/patrón coherentes conservando Hiro. [Guía](20_ar_recognition_stability.md).
+
+## Visor integrado 12.2 (reorientación autorizada)
+
+Dashboard mantiene el identificador seleccionado y carga TankViewer de forma diferida.
+TankCard expone la acción; el dialog nativo gestiona foco/Escape. El visor recibe el
+mismo Overview que ya actualiza App; no consulta API ni duplica reglas/polling.
+Session se reutiliza con nivel actualizable, OrbitControls y escena detallada opcional.
+RA conserva seguimiento Hiro con selección manual del tanque y preferencia de cámara
+frontal/default. No hay selección por marcador individual ni funcionalidades futuras
+implementadas anticipadamente. Laboratorio independiente conservado. [Guía](19_integrated_tank_viewer.md).
+
+## Experimento RA 12.2
+
+Entrada separada `frontend/ar.html`, React + adaptador de sesión + escena Three.js.
+AR.js se importa solo al iniciar cámara; comparte geometría con modo 3D sin cámara.
+Datos fijos explícitamente ilustrativos; no consulta API ni SQLite. No modifica el
+monolito, contratos, dashboard o reglas IoT. Ciclo de vida y limitaciones de dependencias:
+[viabilidad RA](18_ar_feasibility.md). No constituye el módulo definitivo.
+
 ## Arquitectura vigente: estabilización 11.3
 
 Fase 11.2 integrada mediante PR #12 (`024b80d`). La fase 11.3 conserva el monolito:

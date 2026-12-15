@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { Overview, Alert } from '../api/monitoring'
 import { TankCard } from './TankCard'
 import { IncidentThumbnail } from './IncidentThumbnail'
@@ -8,9 +8,14 @@ import { HistoryChart, measurementTime } from './HistoryChart'
 import { Icon, type IconName } from './Icon'
 
 function Empty({ children }: { children: string }) { return <p className="empty">{children}</p> }
+const TankViewer = lazy(() => import('../ar/TankViewer').then(module => ({ default: module.TankViewer })))
+const TankScanner = lazy(() => import('../ar/aruco/TankScanner').then(module => ({ default: module.TankScanner })))
 
 export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }: { data: Overview; refreshKey: number; onReportAlert?: (alert: Alert) => void; onIncidentSelect?: (id: string) => void }) {
   const { summary } = data
+  const [selectedTankId, setSelectedTankId] = useState('')
+  const [scanning, setScanning] = useState(false)
+  const selectedTank = data.tanks.find(tank => tank.id === selectedTankId)
   const stats: { label: string; value: number; detail: string; icon: IconName; tone: string }[] = [
     { label: 'Tanques', value: summary.tanks, detail: `${summary.sectors} sectores en la residencial`, icon: 'tank', tone: 'blue' },
     { label: 'Sensores', value: summary.sensors, detail: `${summary.sensors_with_readings} con muestras registradas`, icon: 'sensor', tone: 'cyan' },
@@ -38,6 +43,8 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
     }
   }, [data.alerts, data.sensors, data.tanks])
   return <>
+    {scanning && <Suspense fallback={<p role="status">Cargando escáner…</p>}><TankScanner data={data} onClose={() => setScanning(false)} /></Suspense>}
+    {selectedTank && <Suspense fallback={<p role="status">Cargando visor 3D…</p>}><TankViewer tank={selectedTank} data={data} onClose={() => setSelectedTankId('')} /></Suspense>}
     <section className="stats-grid" aria-label="Indicadores de la residencial">
       {stats.map(stat => <article className="stat-card" key={stat.label}>
         <div><p>{stat.label}</p><strong>{stat.value}</strong><span>{stat.detail}</span></div>
@@ -47,8 +54,9 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
     <section id="tanks" className="tank-section module-section module-tanks" aria-labelledby="tanks-title">
       <ModuleHeading id="tanks-title" icon="tank" eyebrow="RESERVAS DE AGUA" title="El agua, tanque a tanque"
         description="Consulta el nivel, la capacidad y los caudales de cada tanque." />
+      <button className="refresh-button" onClick={() => setScanning(true)}>Escanear tanque</button>
       <div className="tanks-grid">{!data.tanks.length ? <Empty>No hay tanques registrados.</Empty> : data.tanks.map(tank => {
-        return <TankCard key={tank.id} tank={tank} data={data} />
+        return <TankCard key={tank.id} tank={tank} data={data} onVisualize={() => setSelectedTankId(tank.id)} />
       })}</div>
     </section>
     <div className="analysis-grid"><HistoryChart sensors={data.sensors} tanks={data.tanks} refreshKey={refreshKey} />

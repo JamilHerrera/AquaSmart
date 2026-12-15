@@ -1,5 +1,10 @@
 # Instrucciones permanentes de AquaSmart
 
+> Fase 12.2.3 vigente: visor 3D conservado y ArUco experimental integrado mediante
+> Escanear tanque. AR.js permanece aislado. Reconocimiento inicial de IDs 0/1/2
+> confirmado por el usuario; superposición física pendiente.
+> [Arquitectura, guardas, archivos, pruebas y validación](documentation/22_aruco_tank_scanner.md).
+
 ## Contexto y CRITERIO
 Proyecto académico de Tecnologías Emergentes, CEUTEC Honduras. Prototipo de gestión hídrica para residenciales y condominios; presupuesto objetivo de software y alojamiento: cero. Priorizar simplicidad, evidencia, funcionalidad y presentación profesional. Cuestionar propuestas innecesarias, costosas o desproporcionadas y justificar alternativas. No incorporar servicios de pago sin autorización.
 
@@ -48,6 +53,26 @@ Proyecto académico de Tecnologías Emergentes, CEUTEC Honduras. Prototipo de ge
 Repositorio público: nunca guardar o imprimir credenciales, tokens, contraseñas o claves privadas. No versionar .env reales. .env.example solo contiene referencias necesarias. Nunca exponer service_role ni secretos en frontend; cualquier variable VITE_ es pública. Datos sintéticos únicamente en demostraciones. Proteger fotos y ubicaciones reales, validar entradas y aplicar permisos mínimos. Informar inmediatamente cualquier hallazgo sensible sin reproducir su valor. .gitignore no sustituye la revisión de seguridad.
 
 ## Estado y fases
+
+Fase 12.2.1 autorizada en la misma rama: optimizar marcador, perfiles/diagnóstico y
+estabilidad sin cambiar backend/IoT ni instalar dependencias. Umbral 0.6 conservado;
+no ocultar pérdida indefinidamente ni presentar ensayos sintéticos como físicos.
+El usuario validó cámara básica de laptop en 12.2; optimización física pendiente.
+[Parámetros y aceptación](documentation/20_ar_recognition_stability.md).
+
+Fase 11.4 integrada en main mediante PR #14 (`321c2af`). Fase 12.2 autorizada en
+`feat/ar-feasibility`: prueba AR.js/Three.js independiente, cámara explícita y alternativa
+3D fija ilustrativa, sin FastAPI ni SQLite personal. Conservar aislamiento loopback,
+recursos locales y liberación de cámara/GPU. No declarar seguimiento físico validado
+por pruebas sintéticas. El adaptador experimental contiene dependencias incrustadas:
+no interpretar npm audit limpio como auditoría del bundle ni distribuirlo comercialmente
+sin resolver riesgos/licencias. Ver [viabilidad](documentation/18_ar_feasibility.md).
+Reorientación autorizada de 12.2: visor integrado desde tarjetas de tanques, prioridad
+computadora; reutilizar sesión/Three.js y datos del dashboard sin polling nuevo.
+RA opcional con cámara integrada/USB, no teléfono obligatorio. Conservar laboratorio
+independiente y pruebas anteriores. Se retiró el override ineficaz: los avisos Axios
+deben permanecer visibles hasta corregir el código realmente distribuido. No declarar
+cámara física validada mediante streams sintéticos. Guía vigente: [visor](documentation/19_integrated_tank_viewer.md).
 Fase 11.2 integrada mediante PR #12 (`024b80d`). Fase 11.3 autorizada en `fix/backend-stabilization`: thread pool existente para operaciones bloqueantes/worker, métodos públicos del simulador, migración SQLite aditiva v2 e idempotencia opcional con reintentos del formulario. Conservar límite 20, un worker, datos y diseño. Probar siempre con bases temporales, nunca migrar ni abrir la base personal durante la verificación. Los contratos anteriores sin clave siguen válidos; no prometer deduplicación si el formulario pierde su clave. Auth comercial, Supabase y multirresidencial siguen fuera de alcance. No commits, pushes o merges automáticos.
 
 Fase 10 integrada mediante PR #8 (7296950). Fase 10.1 experimental autorizada en `feat/glass-dashboard-experiment`: cristal moderado, paleta menta/turquesa, presentación de tanques y gráfico, actividad decorativa derivada exclusivamente de `running` del backend. Conservar ambos temas y funcionalidades; sin dependencias ni cambios de API/backend/SQLite/reglas. Usar alternativa opaca, evitar blur en móvil y respetar movimiento reducido. No integrar antes de aprobación visual; mantener fase 10 como referencia si el experimento perjudica lectura, rendimiento o estabilidad.

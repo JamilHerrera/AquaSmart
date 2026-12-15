@@ -1,0 +1,9 @@
+:root { font-family: system-ui,sans-serif; color: #173544; background: #eef8f6; }
+body { margin: 0; } main { max-width: 960px; margin: auto; padding: 20px; }
+button { padding: 10px 14px; margin: 4px; cursor: pointer; } button:focus-visible { outline: 3px solid #168b65; }
+.capture { position: relative; max-width: 640px; min-height: 120px; background: #142830; }
+.capture video { width: 100%; display: block; } .capture canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.markers { display: flex; flex-wrap: wrap; gap: 20px; } .markers h2 { width: 100%; }.markers article { width: 240px; }
+.markers svg { display: block; width: 100%; background: white; } pre { overflow: auto; max-width: 100%; }
+@media (prefers-color-scheme: dark) { :root { color: #e8eff5; background: #0a151e; } }
+@media print { main > :not(.markers) { display: none; } .markers button { display: none; } .markers article { width: 65mm; break-inside: avoid; } :root { color: black; background: white; } }

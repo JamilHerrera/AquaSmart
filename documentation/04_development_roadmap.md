@@ -1,5 +1,39 @@
 # Hoja de ruta
 
+> Fase 12.2.3 vigente: visor 3D conservado y ArUco experimental integrado mediante
+> Escanear tanque. AR.js permanece aislado. Reconocimiento inicial de IDs 0/1/2
+> confirmado por el usuario; superposición física pendiente.
+> [Arquitectura, guardas, archivos, pruebas y validación](22_aruco_tank_scanner.md).
+
+## Fase 12.2.1: reconocimiento y estabilidad RA
+
+Autorizada en `feat/ar-feasibility`, conserva trabajo previo. Marcador original nítido
+y patrón reproducibles, Hiro comparativo, perfiles, diagnóstico privado opcional,
+confirmación/suavizado/pérdida acotada y escala RA 60 %. Sin nuevo motor/dependencias.
+[Aceptación y diez intentos](20_ar_recognition_stability.md). El usuario confirmó la
+RA básica de laptop; la mejora física sigue pendiente. Riesgo Axios sin resolver.
+
+## Fase 12.2 reorientada: visor integrado para computadora
+
+Autorización posterior sustituye la dependencia de validación S22: abrir desde cada
+tarjeta de tanque, nivel dinámico del Overview, controles 3D y RA opcional con cámara
+integrada/USB. Se conserva `feat/ar-feasibility`, código/pruebas del laboratorio.
+[Estado, límites y validación](19_integrated_tank_viewer.md). No hay nuevas dependencias.
+Pendientes: validación física y aprobación del usuario; resolver Axios realmente
+incrustado antes de producción. Sensores seleccionables, circulación, diagnóstico,
+explosión, instalación y marcadores individuales requieren autorización futura.
+El plan inicial de abajo se conserva como antecedente y no limita esta reorientación.
+
+## Fase 12.2: viabilidad de realidad aumentada
+
+Diseño 12.1 aprobado: AR.js + Three.js, con 3D sin cámara y WebXR posterior. Prueba
+independiente en `feat/ar-feasibility`, base main `321c2af` (fase 11.4, PR #14).
+Hiro y tanque fijo ilustrativo; no catálogo/telemetría/mantenimiento definitivo ni DB.
+[Procedimiento y riesgos](18_ar_feasibility.md). Compilación y pruebas locales no
+sustituyen validación física del S22. Tras aprobación expresa: 12.3 vista 3D con datos,
+12.4 identificación e integración RA, 12.5 inspección y estabilización. Resolver el
+empaquetado vulnerable/licencias antes de comercialización. No implementar esas subfases ahora.
+
 ## Fase 11.4: integración continua y estabilidad operacional
 
 Base: fase 11.3 integrada mediante PR #13, commit `30417b0`. Trabajo local en

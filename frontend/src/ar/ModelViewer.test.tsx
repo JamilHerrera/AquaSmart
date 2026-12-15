@@ -1,0 +1,38 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { Overview } from '../api/monitoring'
+import { TankViewer } from './TankViewer'
+import { createSession } from './modelSession'
+
+vi.mock('./modelSession', () => ({ createSession: vi.fn() }))
+const factory = vi.mocked(createSession)
+beforeEach(() => {
+  vi.clearAllMocks()
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function(this: HTMLDialogElement) { this.setAttribute('open', '') } })
+})
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+function data(level: number | null = 35): Overview {
+  return { data_source: 'synthetic', summary: { residential: { id: 'r', name: 'Demo' }, tanks: 1, sectors: 1, sensors: 1, sensors_with_readings: 1, open_incidents: 0, active_alerts: 0, latest_measured_at: null },
+    sectors: [], tanks: [{ id: 't', sector_id: 's', name: 'Tanque demo', capacity_m3: 50 }], alerts: [], incidents: [],
+    sensors: [{ id: 'l', tank_id: 't', name: 'Sensor de nivel', measurement_kind: 'level', flow_role: null, status: 'enabled', unit: '%', latest_reading: level === null ? null : { id: 'reading', sensor_id: 'l', value: level, measured_at: '2026-12-15T12:00:00Z', received_at: '2026-12-15T12:00:00Z', source: 'simulated' } }],
+  }
+}
+const session = () => ({ ready: Promise.resolve(), stop: vi.fn(), setLevel: vi.fn(), reset: vi.fn(), zoom: vi.fn() })
+
+it('uses dashboard values and updates the existing scene without fetch or another session', async () => {
+  const engine = session()
+  factory.mockReturnValue(engine)
+  const fetch = vi.fn(); vi.stubGlobal('fetch', fetch)
+  const original = data()
+  const view = render(<TankViewer tank={original.tanks[0]} data={original} onClose={() => {}} />)
+  await screen.findByText(/Arrastra con el ratón/)
+  expect(factory.mock.calls[0][1]).toMatchObject({ level: 35 })
+  expect(screen.getByText('35%')).toBeTruthy()
+  const updated = data(72.5)
+  view.rerender(<TankViewer tank={updated.tanks[0]} data={updated} onClose={() => {}} />)
+    expect(screen.getByText('72.5%')).toBeTruthy()
+  expect(engine.setLevel).toHaveBeenLastCalledWith(72.5)
+  expect(factory).toHaveBeenCalledOnce()
+  expect(fetch).not.toHaveBeenCalled()
+})
+

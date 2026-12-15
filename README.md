@@ -1,5 +1,15 @@
 # AquaSmart
 
+> Fase 12.2.3 vigente: visor 3D conservado y ArUco experimental integrado mediante
+> Escanear tanque. AR.js permanece aislado. Reconocimiento inicial de IDs 0/1/2
+> confirmado por el usuario; superposición física pendiente.
+> [Arquitectura, guardas, archivos, pruebas y validación](documentation/22_aruco_tank_scanner.md).
+
+Visor principal: Tanques -> Visualización 3D, sin cámara; Escanear tanque activa ArUco opcional, sin polling adicional.
+Laboratorios independientes desde `frontend`: `npm.cmd run lab:aruco` (puerto 5184)
+y `npm.cmd run lab:arjs` (5185). No requieren backend ni SQLite.
+Distribuir exclusivamente `frontend/dist/`, nunca `dist-labs/`.
+
 Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 11.4: integración continua y estabilidad operacional**. Presupuesto objetivo: cero.
 
 Validación completa aislada en Windows, después de instalar dependencias:
@@ -18,7 +28,8 @@ Incluye indicadores, niveles por tanque, historial por sensor, alertas e inciden
 
 **Todo el contenido es sintético:** semilla histórica y nuevas mediciones del simulador local.
 Las reglas detectan anomalías durante la simulación; no hay sensores físicos, IA entrenada
-ni integración oficial con Aguas de San Pedro. RA y autenticación remota siguen pendientes.
+ni integración oficial con Aguas de San Pedro. La RA es experimental; la superposición
+física y la autenticación remota siguen pendientes de validación/implementación.
 
 Para la presentación: [guion y reglas de la demo](documentation/11_iot_demo.md).
 **Para cualquier integrante:** [instalación, demostración de cinco minutos y recuperación](documentation/15_academic_delivery.md).

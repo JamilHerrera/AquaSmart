@@ -73,3 +73,4 @@ uploads/
 
 # SQL Editor bundles generated locally; regenerate from reviewed sources.
 database/supabase/generated/
+frontend/dist-labs/

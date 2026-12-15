@@ -1,5 +1,81 @@
 # Guía de comprensión del código de AquaSmart
 
+> Fase 12.2.3 vigente: visor 3D conservado y ArUco experimental integrado mediante
+> Escanear tanque. AR.js permanece aislado. Reconocimiento inicial de IDs 0/1/2
+> confirmado por el usuario; superposición física pendiente.
+> [Arquitectura, guardas, archivos, pruebas y validación](22_aruco_tank_scanner.md).
+
+## Escáner de tanques integrado (12.2.3)
+
+`Dashboard` carga `src/ar/aruco/TankScanner.tsx` por acción explícita. El módulo
+`src/ar/aruco/` contiene detector/cámara compartidos, asociación UUID, guardas de
+pose, overlay Three.js y hoja de marcadores. El modal recibe el mismo Overview;
+ningún fetch nuevo. `labs/aruco/` conserva sus imports y pruebas originales.
+AR.js permanece en `labs/arjs/`, fuera del grafo de producción. Dependencias,
+proyección, recursos, pruebas y pendientes: [guía vigente](22_aruco_tank_scanner.md).
+
+## Reconocimiento/estabilidad RA (12.2.1, antecedente)
+
+- `src/ar/trackingStability.ts`: tres confirmaciones, pérdida máxima 180 ms, suavizado
+  de pose (70 ms), estados búsqueda/detectado/perdido; sin modificar reglas IoT.
+- `cameraDiagnostics.ts`: perfiles 640/HD y allowlist de capacidades/settings; ningún
+  identificador de cámara, fotograma, persistencia o cambio automático de enfoque.
+- `session.ts`: procesa nuevos tiempos de video hasta 30 Hz, conserva confianza 0.6,
+  aplica estado/suavizado y escala RA .6; métricas locales. 3D permanece sin esa escala.
+- `TankViewer.tsx`/`viewer.css`: selectores, descargas, impresión, guía no interactiva,
+  estados en texto y diagnóstico cerrado, con actualización solo al abrirlo.
+- `tools/generate_ar_marker.py`: SVG binario nítido original y .patt de cuatro giros
+  con biblioteca estándar. `public/ar-assets/aquasmart.*` y `print.html`; Hiro intacto.
+- Pruebas nuevas de pose/tiempos, metadata privada y UI. Verificador Edge amplía los
+  ensayos sintéticos a perfiles y patrón nuevo; no valida foco/cámara física.
+
+Flujo: elección → Session propia → marcador seleccionado → TrackingStability → pose
+suavizada; Overview actualiza agua independientemente. Límites, riesgo Axios y
+protocolo físico de diez intentos: [guía vigente](20_ar_recognition_stability.md).
+
+## Visor integrado por tanque (12.2 reorientada)
+
+- `TankCard.tsx`: botón Visualización 3D; `Dashboard.tsx`: selección por ID y lazy/Suspense.
+- `src/ar/TankViewer.tsx`: dialog nativo, foco/Escape, HUD de sensores/alertas del tanque,
+  modo 3D/RA, errores saneados y propiedad de sesión. No fetch, reloj ni polling nuevo.
+- `session.ts`: reutiliza el ciclo de vida previo; añade modo detallado, actualización
+  de nivel sin recrear renderer, OrbitControls del propio Three.js, zoom/reset y resize.
+- `tankScene.ts`: geometría detallada opcional, agua proporcional al porcentaje, dos
+  tuberías y tres posiciones propuestas; nombres de piezas permiten ampliaciones futuras.
+  No datos inventados: null oculta agua; clamp solo visual, sin alterar lectura/reglas.
+- `viewer.css`: estilos acotados con variables semánticas, ambos temas y layout móvil.
+- Nuevas pruebas TankViewer y geometría; se conservan las anteriores. Verificador Edge
+  acepta modo integrado sobre una copia temporal: ratón, píxeles renderizados, cambio
+  de nivel vía simulador real, regreso desde RA sintética y Escape. No cámara física.
+- Se elimina override de Axios sin corregir el bundle: tres avisos altos visibles.
+
+Flujo: App/polling existente → Dashboard → TankViewer → Session/escena. AR.js solo se
+carga al activar cámara. Sin cambios backend, API o SQLite. Configuración, pruebas,
+licencias, riesgo pendiente y pasos de laptop: [guía vigente](19_integrated_tank_viewer.md).
+
+## Prueba independiente RA (12.2)
+
+- `frontend/ar.html`: entrada Vite adicional con CSP de conexiones locales. `App.tsx`
+  permanece intacto. `npm run ar` sirve en loopback 5183, sin arrancar backend.
+- `src/ar/main.tsx`, `ArFeasibility.tsx`: montaje, tema, controles, mensajes y descarte
+  de resultados obsoletos; no cámara automática. Detiene al ocultarse o salir.
+- `src/ar/session.ts`: stream sin audio, AR.js diferido, listener getMarker propio,
+  seguimiento acotado, cámara/canvas alineados y ownership de recursos pendientes/activos.
+- `src/ar/tankScene.ts`: tres mallas compartidas RA/3D con relleno fijo ilustrativo;
+  no sensores, reglas ni mediciones. `ar.css` está separado del dashboard.
+- `public/ar-assets/`: patrón/calibración locales, marcador SVG derivado y licencias.
+- `src/ar/*.test.*`: UI, errores, cancelación, eventos de seguimiento simulados y
+  liberación. `tools/check-ar-browser.mjs`: Edge real aislado, render y tracking con
+  stream sintético, cuatro anchos/ambos temas; no certifica cámara física.
+- `vite.config.ts`: build multipágina conserva dashboard y añade ar.html. Versiones
+  exactas y override transitivo en package.json/lock; no nuevas dependencias Python.
+
+Flujo: clic → sesión propia → cámara sintética o física local → reconocimiento Hiro →
+pose del tanque ilustrativo. Alternativa 3D comparte geometría y no pide permiso.
+Sin conexión a FastAPI/SQLite: el módulo de datos queda para otra subfase autorizada.
+Configuración, comandos USB, riesgo del Axios incrustado, licencias, pruebas y
+aceptación pendiente del S22: [guía RA](18_ar_feasibility.md).
+
 Estado vigente: fase 11.4, integración continua y estabilidad operacional sobre `30417b0` (PR #13). Conserva frontend, SQLite, contratos y reglas IoT.
 
 ## Integración continua y procesos Windows (11.4)
