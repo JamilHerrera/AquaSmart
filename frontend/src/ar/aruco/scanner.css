@@ -1,0 +1,16 @@
+.scanner-stage { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #0a151e; border-radius: 12px; }
+.scanner-stage video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.scanner-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scanner-corners { z-index: 2; opacity: .7; }
+.scanner-markers > div { display: flex; flex-wrap: wrap; gap: 16px; }
+.scanner-markers article { width: 180px; max-width: 100%; }
+.scanner-markers svg { display: block; width: 100%; background: white; }
+.tank-scanner small { overflow-wrap: anywhere; }
+@media print {
+  body * { visibility: hidden; }
+  .tank-scanner { position: absolute; inset: 0; width: 100%; max-width: none; max-height: none; overflow: visible; border: 0; background: white; color: black; }
+  .scanner-markers, .scanner-markers * { visibility: visible; }
+  .scanner-markers { position: absolute; top: 0; left: 0; width: 100%; }
+  .scanner-markers button { display: none; }
+  .scanner-markers article { width: 65mm; break-inside: avoid; }
+}

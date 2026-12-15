@@ -1,0 +1,78 @@
+import { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { createTank, disposeTank, setTankLevel } from './tankScene'
+
+export interface Session { ready: Promise<void>; stop(): void; setLevel(level: number | null): void; reset(): void; zoom(factor: number): void }
+
+/** Owns only Three.js resources. No detector, camera permission or extra polling. */
+export function createSession(container: HTMLElement, options: { level: number | null; onFailure(): void }): Session {
+  let stopped = false
+  let frame = 0
+  let renderer: WebGLRenderer | undefined
+  let controls: OrbitControls | undefined
+  let observer: ResizeObserver | undefined
+  const scene = new Scene()
+  const camera = new PerspectiveCamera(45, 4 / 3, .01, 100)
+  const tank = createTank(true)
+  setTankLevel(tank, options.level)
+  scene.add(tank)
+  function resize() {
+    const width = container.clientWidth || 640
+    renderer?.setSize(width, width * .75)
+  }
+  function stop() {
+    if (stopped) return
+    stopped = true
+    cancelAnimationFrame(frame)
+    window.removeEventListener('resize', resize)
+    window.removeEventListener('pagehide', stop)
+    observer?.disconnect()
+    controls?.dispose()
+    disposeTank(tank)
+    renderer?.dispose()
+    renderer?.forceContextLoss()
+    renderer?.domElement.remove()
+    scene.clear()
+  }
+  async function start() {
+    try {
+      renderer = new WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'low-power' })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+      renderer.setClearColor(0x0a151e, 0)
+      renderer.domElement.dataset.level = String(options.level ?? 'unknown')
+      container.append(renderer.domElement)
+      camera.position.set(1.7, 1.3, 2.3)
+      controls = new OrbitControls(camera, renderer.domElement)
+      controls.target.set(0, .4, 0)
+      controls.enablePan = false
+      controls.minDistance = 1.3
+      controls.maxDistance = 7
+      controls.update()
+      controls.saveState()
+      window.addEventListener('resize', resize)
+      window.addEventListener('pagehide', stop)
+      if (typeof ResizeObserver !== 'undefined') { observer = new ResizeObserver(resize); observer.observe(container) }
+      resize()
+      const render = () => {
+        if (stopped) return
+        try {
+          renderer!.render(scene, camera)
+          renderer!.domElement.dataset.rendered = 'true'
+          frame = requestAnimationFrame(render)
+        } catch { stop(); options.onFailure() }
+      }
+      frame = requestAnimationFrame(render)
+    } catch (error) { stop(); throw error }
+  }
+  return { ready: start(), stop,
+    setLevel(level) { if (!stopped) { setTankLevel(tank, level); if (renderer) renderer.domElement.dataset.level = String(level ?? 'unknown') } },
+    reset() { controls?.reset() },
+    zoom(factor) {
+      if (stopped || !controls) return
+      const offset = camera.position.clone().sub(controls.target)
+      offset.setLength(Math.max(controls.minDistance, Math.min(controls.maxDistance, offset.length() * factor)))
+      camera.position.copy(controls.target).add(offset)
+      controls.update()
+    },
+  }
+}

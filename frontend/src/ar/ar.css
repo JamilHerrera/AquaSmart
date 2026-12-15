@@ -1,0 +1,13 @@
+.ar-page { max-width: 900px; margin: auto; padding: 24px; color: var(--text, #e8eff5); font-family: system-ui, sans-serif; line-height: 1.6; }
+body { margin: 0; background: var(--canvas, #0a151e); }
+.ar-page section { margin-block: 24px; padding: 20px; border: 1px solid #738d99; border-radius: 12px; }
+.ar-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.ar-actions button { font: inherit; padding: 10px 16px; border-radius: 8px; background: #166875; color: white; border: 1px solid #82cad5; cursor: pointer; }
+.ar-actions button:disabled { opacity: .65; cursor: default; }
+.ar-page :focus-visible { outline: 3px solid #e7ae4c; outline-offset: 4px; }
+.ar-page a { color: inherit; text-decoration: underline; }
+.ar-viewport { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: #0a151e; border-radius: 8px; }
+.ar-viewport canvas, .ar-viewport video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.ar-marker { width: 200px; max-width: 100%; background: white; }
+.ar-metrics { font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .ar-page { padding: 12px; } .ar-page section { padding: 12px; } }

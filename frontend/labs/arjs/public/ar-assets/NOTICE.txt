@@ -1,0 +1,27 @@
+AquaSmart fase 12.2 — recursos locales, sin CDN.
+
+Fase 12.2.1: aquasmart.svg / aquasmart.patt son un diseno binario vectorial original
+generado por frontend/tools/generate_ar_marker.py con el mismo patron en cuatro giros.
+print.html permite imprimir/descargar ambos marcadores. Hiro original se conserva.
+Los recursos originales AquaSmart se distribuyen bajo los terminos del repositorio.
+
+camera_para.dat y patt.hiro proceden del paquete npm
+@ar-js-org/ar.js-threejs 0.3.3, carpeta data, sin modificaciones.
+https://github.com/AR-js-org/AR.js-threejs
+Licencia MIT: ARjs-LICENSE.txt.
+hiro.svg representa los primeros 256 valores del patron patt.hiro como cuadricula
+16x16, con borde negro de patron 0.5 y margen blanco. Generado para esta prueba.
+El patron Hiro es de prueba; no identifica un tanque del catalogo.
+
+Three.js 0.185.1: Three-LICENSE.txt (MIT).
+ARToolKit5-js 0.3.2 transitivo: ARToolKit-LICENSE.txt (LGPL-3.0).
+https://github.com/AR-js-org/artoolkit5-js
+No se ha modificado codigo de estas bibliotecas. Conservar avisos y revisar
+obligaciones de distribucion/reemplazo de LGPL antes de un producto comercial.
+Esta prueba no constituye asesoria legal ni una aprobacion de uso comercial.
+
+La distribucion ar.mjs de AR.js contiene dependencias preempaquetadas.
+Axios 1.13.1 permanece incrustado en ese artefacto upstream y presenta avisos.
+Se retiro el override que no corregia ese codigo distribuido. npm audit muestra
+los avisos de la cadena. El motor carga exclusivamente URLs constantes locales.
+No utilizar este empaquetado como modulo de produccion comercial.

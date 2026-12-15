@@ -1,0 +1,61 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Overview, Tank } from '../api/monitoring'
+import { formatMeasurement } from '../measurementFormat'
+import { measurementTime } from '../components/HistoryChart'
+import { createSession, type Session } from './modelSession'
+import './viewer.css'
+
+export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview; onClose(): void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const viewport = useRef<HTMLDivElement>(null)
+  const owned = useRef<Session | null>(null)
+  const sensors = data.sensors.filter(sensor => sensor.tank_id === tank.id)
+  const levelSensor = sensors.find(sensor => sensor.measurement_kind === 'level')
+  const level = levelSensor?.latest_reading?.value ?? null
+  const latestLevel = useRef(level)
+  latestLevel.current = level
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null
+    const modal = dialog.current
+    modal?.showModal?.()
+    return () => { if (modal?.open && modal.isConnected) modal.close?.(); previous?.focus() }
+  }, [])
+  useEffect(() => {
+    let current = true
+    const session = createSession(viewport.current!, { level: latestLevel.current,
+      onFailure: () => { if (current) setError('La escena se interrumpió. Vuelve a abrir el visor.') } })
+    owned.current = session
+    session.ready.then(() => { if (current) setLoading(false) }).catch(() => {
+      if (current) { setLoading(false); setError('No se pudo preparar el visor. Comprueba WebGL 2.') }
+    })
+    return () => { current = false; session.stop(); owned.current = null }
+  }, [tank.id])
+  useEffect(() => { owned.current?.setLevel?.(level) }, [level])
+  const alerts = data.alerts.filter(alert => !alert.closed_at && sensors.some(sensor => sensor.id === alert.sensor_id))
+  return <dialog className="tank-viewer" ref={dialog} aria-labelledby="tank-viewer-title" onCancel={event => { event.preventDefault(); onClose() }}>
+    <header className="viewer-header"><div><p className="eyebrow">VISUALIZACIÓN 3D · DATOS SIMULADOS</p><h2 id="tank-viewer-title">{tank.name}</h2></div>
+      <button className="refresh-button" onClick={onClose} aria-label="Cerrar visor">Cerrar</button></header>
+    <p>Tanque esquemático transparente con lecturas sintéticas. No mide el tanque físico. La cámara experimental está separada en un laboratorio independiente.</p>
+    <div className="viewer-actions">
+      <button className="refresh-button" disabled={loading} onClick={() => owned.current?.reset?.()}>Restablecer perspectiva</button>
+      <button className="refresh-button" disabled={loading} onClick={() => owned.current?.zoom?.(.8)}>Acercar</button>
+      <button className="refresh-button" disabled={loading} onClick={() => owned.current?.zoom?.(1.25)}>Alejar</button>
+    </div>
+    <p role="status">{loading ? 'Preparando visor…' : 'Arrastra con el ratón para rotar; usa la rueda para acercar o alejar.'}</p>
+    {error && <p role="alert" className="error-banner">{error}</p>}
+    <div className="viewer-grid"><div className="viewer-stage-wrap"><div className="viewer-stage" ref={viewport} aria-label={`Modelo 3D de ${tank.name}`} /></div>
+      <section className="viewer-information" aria-label="Datos del tanque seleccionado">
+        <dl><dt>Nivel sintético</dt><dd>{level === null ? 'Sin muestras' : `${formatMeasurement(level)}%`}</dd><dt>Capacidad nominal</dt><dd>{formatMeasurement(tank.capacity_m3)} m³</dd></dl>
+        <p>{levelSensor?.latest_reading ? measurementTime(levelSensor.latest_reading.measured_at) : 'Sin hora de lectura'} · {levelSensor?.telemetry_status === 'offline' ? 'Sin comunicación: última lectura conservada' : 'Origen sintético'}</p>
+        <h3>Sensores: ubicación propuesta</h3>
+        <ul>{(['level', 'inlet', 'outlet'] as const).map(role => {
+          const sensor = sensors.find(item => role === 'level' ? item.measurement_kind === 'level' : item.flow_role === role)
+          return <li className={`viewer-sensor sensor-${role}`} key={role}><strong>{role === 'level' ? 'Nivel · parte superior' : role === 'inlet' ? 'Entrada · tubería azul' : 'Salida · tubería ámbar'}</strong><span>{sensor?.name ?? 'Sin sensor registrado'} · {sensor?.latest_reading ? `${formatMeasurement(sensor.latest_reading.value)} ${sensor.unit}` : 'Sin muestras'}</span></li>
+        })}</ul>
+        <p>Posiciones ilustrativas, sin calibración ni escala física. El porcentaje de nivel no equivale automáticamente al porcentaje de volumen.</p>
+        <h3>Alertas activas</h3>{alerts.length ? <ul>{alerts.map(alert => <li key={alert.id}>{alert.severity === 'critical' ? 'Crítica' : 'Advertencia'}: {alert.message}</li>)}</ul> : <p>Sin alertas activas para este tanque.</p>}
+      </section></div>
+  </dialog>
+}
