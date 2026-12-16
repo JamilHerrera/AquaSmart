@@ -3,6 +3,8 @@ import type { Overview, Tank } from '../api/monitoring'
 import { formatMeasurement } from '../measurementFormat'
 import { measurementTime } from '../components/HistoryChart'
 import { createSession, type Session } from './modelSession'
+import { TankViewControls } from './TankViewControls'
+import type { TankViewMode } from './tankScene'
 import './viewer.css'
 
 export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview; onClose(): void }) {
@@ -16,6 +18,7 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
   latestLevel.current = level
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [viewMode, setViewMode] = useState<TankViewMode>('transparent')
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     const modal = dialog.current
@@ -33,11 +36,13 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
     return () => { current = false; session.stop(); owned.current = null }
   }, [tank.id])
   useEffect(() => { owned.current?.setLevel?.(level) }, [level])
+  useEffect(() => { owned.current?.setViewMode?.(viewMode) }, [viewMode,tank.id])
   const alerts = data.alerts.filter(alert => !alert.closed_at && sensors.some(sensor => sensor.id === alert.sensor_id))
   return <dialog className="tank-viewer" ref={dialog} aria-labelledby="tank-viewer-title" onCancel={event => { event.preventDefault(); onClose() }}>
     <header className="viewer-header"><div><p className="eyebrow">VISUALIZACIÓN 3D · DATOS SIMULADOS</p><h2 id="tank-viewer-title">{tank.name}</h2></div>
       <button className="refresh-button" onClick={onClose} aria-label="Cerrar visor">Cerrar</button></header>
-    <p>Tanque esquemático transparente con lecturas sintéticas. No mide el tanque físico. La cámara experimental está separada en un laboratorio independiente.</p>
+    <p>Tanque industrial ilustrativo con lecturas sintéticas. Componentes y sensores propuestos, sin certificación hidráulica. No mide el tanque físico.</p>
+    <TankViewControls value={viewMode} onChange={setViewMode} />
     <div className="viewer-actions">
       <button className="refresh-button" disabled={loading} onClick={() => owned.current?.reset?.()}>Restablecer perspectiva</button>
       <button className="refresh-button" disabled={loading} onClick={() => owned.current?.zoom?.(.8)}>Acercar</button>

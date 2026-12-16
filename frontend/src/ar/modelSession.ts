@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { createTank, disposeTank, setTankLevel } from './tankScene'
+import { createTank, disposeTank, setTankLevel, setTankViewMode, type TankViewMode } from './tankScene'
+import { addTankLighting } from './sceneLighting'
 
-export interface Session { ready: Promise<void>; stop(): void; setLevel(level: number | null): void; reset(): void; zoom(factor: number): void }
+export interface Session { ready: Promise<void>; stop(): void; setLevel(level: number | null): void; reset(): void; zoom(factor: number): void; setViewMode?(mode: TankViewMode): void }
 
 /** Owns only Three.js resources. No detector, camera permission or extra polling. */
 export function createSession(container: HTMLElement, options: { level: number | null; onFailure(): void }): Session {
@@ -16,6 +17,7 @@ export function createSession(container: HTMLElement, options: { level: number |
   const tank = createTank(true)
   setTankLevel(tank, options.level)
   scene.add(tank)
+  addTankLighting(scene)
   function resize() {
     const width = container.clientWidth || 640
     renderer?.setSize(width, width * .75)
@@ -65,6 +67,7 @@ export function createSession(container: HTMLElement, options: { level: number |
     } catch (error) { stop(); throw error }
   }
   return { ready: start(), stop,
+    setViewMode(mode) { if (!stopped) setTankViewMode(tank,mode) },
     setLevel(level) { if (!stopped) { setTankLevel(tank, level); if (renderer) renderer.domElement.dataset.level = String(level ?? 'unknown') } },
     reset() { controls?.reset() },
     zoom(factor) {

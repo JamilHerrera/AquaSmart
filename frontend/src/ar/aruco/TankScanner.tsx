@@ -6,6 +6,8 @@ import { createOverlay } from './overlay'
 import { safePose } from './pose'
 import { selectTank } from './selection'
 import { MarkerSheet } from './MarkerSheet'
+import { TankViewControls } from '../TankViewControls'
+import type { TankViewMode } from '../tankScene'
 import '../viewer.css'
 import './scanner.css'
 
@@ -16,6 +18,9 @@ export function TankScanner({ data, onClose }: { data: Overview; onClose(): void
   const generation = useRef(0), lastMetrics = useRef(0)
   const [running, setRunning] = useState(false), [message, setMessage] = useState('Cámara apagada.'), [error, setError] = useState('')
   const [tankId, setTankId] = useState(''), [metrics, setMetrics] = useState('')
+  const [viewMode, setViewMode] = useState<TankViewMode>('transparent')
+  const latestMode = useRef(viewMode);latestMode.current = viewMode
+  useEffect(() => { overlay.current?.setViewMode?.(viewMode) },[viewMode])
   const tank = data.tanks.find(item => item.id === tankId)
   const sensors = data.sensors.filter(sensor => sensor.tank_id === tankId)
   const alerts = data.alerts.filter(alert => !alert.closed_at && sensors.some(sensor => sensor.id === alert.sensor_id))
@@ -33,6 +38,7 @@ export function TankScanner({ data, onClose }: { data: Overview; onClose(): void
     let confirmedId = '', confirmations = 0
     try {
       overlay.current = createOverlay(stage.current!)
+      overlay.current.setViewMode?.(latestMode.current)
       const session = startCamera(video.current!, corners.current!, frame => {
         if (active !== generation.current) return
         if (frame.width > 0 && frame.height > 0 && stage.current) stage.current.style.aspectRatio = `${frame.width} / ${frame.height}`
@@ -65,6 +71,7 @@ export function TankScanner({ data, onClose }: { data: Overview; onClose(): void
     <header className="viewer-header"><div><p className="eyebrow">REALIDAD AUMENTADA EXPERIMENTAL</p><h2 id="scanner-title">Escanear tanque</h2></div><button className="refresh-button" onClick={onClose}>Cerrar escáner</button></header>
     <p>Datos simulados de AquaSmart. La cámara identifica un marcador; no mide el tanque físico. Pose y posiciones de sensores aproximadas, sin calibración métrica.</p>
     <div className="viewer-actions"><button className="refresh-button" disabled={running} onClick={start}>Activar cámara</button><button className="refresh-button" disabled={!running} onClick={stop}>Detener cámara</button></div>
+    <TankViewControls value={viewMode} onChange={setViewMode} />
     <p role="status">{message}</p>{error && <p role="alert" className="error-banner">{error}</p>}
     <div className="viewer-grid"><div><div className="scanner-stage" ref={stage}><video ref={video} muted playsInline /><canvas className="scanner-corners" ref={corners} aria-label="Esquinas del marcador" /></div><small>{metrics}</small></div>
       <section className="viewer-information" aria-label="Tanque identificado">{tank ? <><h3>{tank.name}</h3><dl><dt>Capacidad nominal</dt><dd>{formatMeasurement(tank.capacity_m3)} m³</dd><dt>Estado</dt><dd>{alerts.some(alert => alert.severity === 'critical') ? 'Alerta crítica' : alerts.length ? 'Advertencia' : 'Sin alertas activas'}</dd></dl>

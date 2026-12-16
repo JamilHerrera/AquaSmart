@@ -32,6 +32,14 @@ await withBrowser('http://127.0.0.1:5184/', async ({evaluate,call,until,delay,er
   await until(() => evaluate("document.querySelector('.scanner-model').dataset.level==='75'"),'Existing telemetry did not update water')
   await delay(100)
   assert((await call('Page.captureScreenshot',{clip:rectangle})).data!==first,'Water update did not change visible stage pixels')
+  const modeImages=[]
+  for(const label of ['Exterior','Transparente','Sensores']) {
+    await evaluate(`[...document.querySelectorAll('dialog button')].find(b=>b.textContent==='${label}').click()`)
+    await delay(150)
+    assert(await evaluate(`[...document.querySelectorAll('dialog button')].find(b=>b.textContent==='${label}').getAttribute('aria-pressed')==='true'`),'AR mode selection missing')
+    modeImages.push((await call('Page.captureScreenshot',{clip:rectangle})).data)
+  }
+  assert.equal(new Set(modeImages).size,3,'Industrial AR modes did not change rendered pixels')
   await evaluate('window.scanFixture.id=null')
   await until(() => evaluate("document.querySelector('.scanner-model').dataset.tracked==='false' && !document.querySelector('.scanner-model').dataset.tankId"),'Model retained after loss')
   await evaluate('window.scanFixture.id=2')

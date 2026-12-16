@@ -48,7 +48,7 @@ try {
   await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
   socket.addEventListener('message', event => {
     const data = JSON.parse(String(event.data))
-    if (data.id && pending.has(data.id)) { const result = pending.get(data.id); pending.delete(data.id); data.error ? result.reject(new Error('CDP command failed')) : result.resolve(data.result) }
+    if (data.id && pending.has(data.id)) { const result = pending.get(data.id); pending.delete(data.id); data.error ? result.reject(new Error(`CDP command failed: ${data.error.message}`)) : result.resolve(data.result) }
     if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.text)
     if (data.method === 'Network.requestWillBeSent') requests.push(data.params.request.url)
   })

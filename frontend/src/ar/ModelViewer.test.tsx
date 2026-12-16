@@ -18,6 +18,14 @@ function data(level: number | null = 35): Overview {
   }
 }
 const session = () => ({ ready: Promise.resolve(), stop: vi.fn(), setLevel: vi.fn(), reset: vi.fn(), zoom: vi.fn() })
+it('changes visual mode on the owned session without recreating the viewer', async () => {
+  const engine={...session(),setViewMode:vi.fn()};factory.mockReturnValue(engine)
+  const original=data();render(<TankViewer tank={original.tanks[0]} data={original} onClose={()=>{}} />)
+  await screen.findByText(/Arrastra con el ratón/)
+  fireEvent.click(screen.getByRole('button',{name:'Exterior'}));expect(engine.setViewMode).toHaveBeenLastCalledWith('exterior')
+  fireEvent.click(screen.getByRole('button',{name:'Sensores'}));expect(engine.setViewMode).toHaveBeenLastCalledWith('sensors')
+  expect(factory).toHaveBeenCalledOnce()
+})
 
 it('uses dashboard values and updates the existing scene without fetch or another session', async () => {
   const engine = session()
