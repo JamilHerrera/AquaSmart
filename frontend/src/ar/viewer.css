@@ -2,6 +2,10 @@
 .tank-viewer::backdrop { background:#07131dcc; }
 .viewer-header { display:flex; justify-content:space-between; gap:16px; align-items:center; }
 .viewer-header h2 { margin:0; color:var(--text-heading); }
+.tank-view-modes { padding:0; margin-block:12px; border:0; min-width:0; }
+.tank-view-modes legend { color:var(--text-heading); font-weight:600; }
+.tank-view-modes .viewer-actions { margin-block:8px; }
+.tank-view-modes [aria-pressed="true"] { border-color:var(--primary); box-shadow:inset 0 0 0 1px var(--primary); }
 .viewer-actions { display:flex; flex-wrap:wrap; gap:10px; margin-block:16px; }
 .viewer-grid { display:grid; grid-template-columns:minmax(0, 1.5fr) minmax(230px, 1fr); gap:24px; }
 .viewer-stage { position:relative; width:100%; aspect-ratio:4/3; align-self:start; background:#0a151e; overflow:hidden; border-radius:12px; touch-action:none; }

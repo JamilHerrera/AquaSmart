@@ -1,9 +1,9 @@
 # Instrucciones permanentes de AquaSmart
 
-> Fase 12.2.3 vigente: visor 3D conservado y ArUco experimental integrado mediante
-> Escanear tanque. AR.js permanece aislado. Reconocimiento inicial de IDs 0/1/2
-> confirmado por el usuario; superposición física pendiente.
-> [Arquitectura, guardas, archivos, pruebas y validación](documentation/22_aruco_tank_scanner.md).
+> Fase 12.3 vigente: modelo industrial procedural compartido por visor 3D y ArUco.
+> Modos Exterior, Transparente y Sensores; sin nuevas dependencias ni cambios de
+> backend/SQLite/IoT. Experiencia física pendiente de validación del usuario.
+> [Responsabilidades, conexiones, rendimiento y pruebas](documentation/23_industrial_tank_model.md).
 
 ## Contexto y CRITERIO
 Proyecto académico de Tecnologías Emergentes, CEUTEC Honduras. Prototipo de gestión hídrica para residenciales y condominios; presupuesto objetivo de software y alojamiento: cero. Priorizar simplicidad, evidencia, funcionalidad y presentación profesional. Cuestionar propuestas innecesarias, costosas o desproporcionadas y justificar alternativas. No incorporar servicios de pago sin autorización.

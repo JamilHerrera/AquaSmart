@@ -1,7 +1,10 @@
-import { CylinderGeometry, SphereGeometry, Group, Mesh, MeshBasicMaterial, MeshNormalMaterial, DoubleSide } from 'three'
+import { CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshNormalMaterial, DoubleSide } from 'three'
+import { createIndustrialTank } from './industrialTank'
+export { setTankViewMode, type TankViewMode } from './industrialTank'
 
 /** Fixed schematic, deliberately unrelated to telemetry or physical dimensions. */
 export function createTank(detailed = false) {
+  if (detailed) return createIndustrialTank()
   const group = new Group()
   const shell = new Mesh(new CylinderGeometry(.45, .45, .9, 24, 1, true),
     new MeshBasicMaterial({ color: 0x27b9d5, wireframe: !detailed, transparent: true, opacity: detailed ? .2 : .65, side: DoubleSide, depthWrite: false }))
@@ -13,24 +16,6 @@ export function createTank(detailed = false) {
   water.position.y = .25
   const base = new Mesh(new CylinderGeometry(.5, .5, .05, 24), new MeshNormalMaterial())
   group.add(shell, water, base)
-  if (detailed) {
-    for (const [name, x, y, color] of [
-      ['inlet', -.7, .72, 0x3989e8], ['outlet', .7, .14, 0xe7ae4c],
-    ] as const) {
-      const pipe = new Mesh(new CylinderGeometry(.045, .045, .6, 12), new MeshBasicMaterial({ color }))
-      pipe.rotation.z = Math.PI / 2
-      pipe.position.set(x, y, 0)
-      pipe.name = name
-      const sensor = new Mesh(new SphereGeometry(.065, 12, 8), new MeshBasicMaterial({ color }))
-      sensor.position.set(x, y + .09, 0)
-      sensor.name = `${name}-sensor`
-      group.add(pipe, sensor)
-    }
-    const levelSensor = new Mesh(new SphereGeometry(.065, 12, 8), new MeshBasicMaterial({ color: 0x40e2b0 }))
-    levelSensor.position.set(0, .95, 0)
-    levelSensor.name = 'level-sensor'
-    group.add(levelSensor)
-  }
   return group
 }
 
@@ -45,12 +30,17 @@ export function setTankLevel(group: Group, level: number | null) {
 }
 
 export function disposeTank(group: Group) {
+  const geometries = new Set<import('three').BufferGeometry>()
+  const surfaces = new Set<import('three').Material>()
   group.traverse(object => {
     if (object instanceof Mesh) {
-      object.geometry.dispose()
+      geometries.add(object.geometry)
       const materials = Array.isArray(object.material) ? object.material : [object.material]
-      materials.forEach(material => material.dispose())
+      materials.forEach(material => surfaces.add(material))
+      if ('isInstancedMesh' in object && object.isInstancedMesh) (object as import('three').InstancedMesh).dispose()
     }
   })
+  geometries.forEach(geometry => geometry.dispose())
+  surfaces.forEach(material => material.dispose())
   group.clear()
 }
