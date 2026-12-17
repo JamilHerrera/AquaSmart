@@ -2,6 +2,7 @@
 .scanner-stage video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .scanner-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .scanner-corners { z-index: 2; opacity: .7; }
+.scanner-stage .scanner-model { pointer-events:auto; touch-action:pan-y; }
 .scanner-markers > div { display: flex; flex-wrap: wrap; gap: 16px; }
 .scanner-markers article { width: 180px; max-width: 100%; }
 .scanner-markers svg { display: block; width: 100%; background: white; }

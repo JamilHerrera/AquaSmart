@@ -53,7 +53,7 @@ it('renders API values, demo identity, levels, alerts and chart', async () => {
   expect(screen.getByText('Alerta sintética de prueba')).toBeTruthy()
   expect(screen.getByRole('meter', { name: 'Nivel de Tanque de prueba' }).getAttribute('aria-valuenow')).toBe('15')
   expect(await screen.findByRole('img', { name: 'Historial de mediciones en %' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: /Acerca de AquaSmart/ }).getAttribute('href')).toBe('/portal.html')
+  expect(document.querySelector('.about-project-card')?.getAttribute('href')).toBe('/portal.html')
   expect(request).toHaveBeenCalledWith('http://127.0.0.1:8000/monitoring/overview', expect.objectContaining({ signal: expect.any(AbortSignal) }))
 })
 

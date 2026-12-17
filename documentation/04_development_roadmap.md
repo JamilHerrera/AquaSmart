@@ -1,9 +1,21 @@
 # Hoja de ruta
 
-> Fase 12.3 vigente: modelo industrial procedural compartido por visor 3D y ArUco.
-> Modos Exterior, Transparente y Sensores; sin nuevas dependencias ni cambios de
-> backend/SQLite/IoT. Experiencia física pendiente de validación del usuario.
-> [Responsabilidades, conexiones, rendimiento y pruebas](23_industrial_tank_model.md).
+> Fase 12.5: flujo ilustrativo y diagnóstico compartidos por visor 3D y ArUco,
+> inspección junto al modelo y suavizado acotado de pose. Corrección interna del
+> balance de volumen sintético; contratos, reglas de detección y SQLite conservados.
+> Sin dependencias nuevas. 522 pruebas aprobadas; validación física pendiente.
+> [Responsabilidades, flujo, pruebas y limitaciones](25_final_academic_prototype.md).
+
+## Cierre funcional 12.5 y siguiente decisión
+
+Implementación local completada: flujo ilustrativo, diagnóstico por alertas,
+inspección lateral, pose suavizada y corrección del balance sintético.
+522 pruebas aprobadas, TypeScript/build e integraciones aisladas verificadas.
+Pendiente aprobación visual/física del usuario y registro manual en Git.
+Después corresponde consolidar documentación académica, pruebas finales y
+acordar congelación; ninguna fase siguiente está iniciada.
+Autenticación, despliegue público, hardware y Docker continúan pendientes.
+Ver [criterios y limitaciones](25_final_academic_prototype.md).
 
 ## Fase 12.2.1: reconocimiento y estabilidad RA
 

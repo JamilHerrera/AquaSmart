@@ -1,9 +1,58 @@
 # Guía de comprensión del código de AquaSmart
 
-> Fase 12.3 vigente: modelo industrial procedural compartido por visor 3D y ArUco.
-> Modos Exterior, Transparente y Sensores; sin nuevas dependencias ni cambios de
-> backend/SQLite/IoT. Experiencia física pendiente de validación del usuario.
-> [Responsabilidades, conexiones, rendimiento y pruebas](23_industrial_tank_model.md).
+> Fase 12.5: flujo ilustrativo y diagnóstico compartidos por visor 3D y ArUco,
+> inspección junto al modelo y suavizado acotado de pose. Corrección interna del
+> balance de volumen sintético; contratos, reglas de detección y SQLite conservados.
+> Sin dependencias nuevas. 522 pruebas aprobadas; validación física pendiente.
+> [Responsabilidades, flujo, pruebas y limitaciones](25_final_academic_prototype.md).
+
+## Finalización funcional compartida (12.5)
+
+`tankTelemetry.ts` resuelve lecturas y alertas por UUID/rol sin umbrales nuevos.
+`TankDiagnostics.tsx` muestra estados y `modelTelemetry.ts` colorea materiales.
+`flowVisual.ts` comparte flechas instanciadas entre `modelSession.ts` y
+`aruco/overlay.ts`, dentro del RAF existente; `PoseSmoother` filtra poses válidas
+y se reinicia al perder/cambiar marcador. App transmite el estado de simulación
+ya consultado, sin polling adicional. Los paneles quedan junto al modelo.
+`backend/app/water_balance.py` limita los caudales sintéticos antes de crear
+lecturas; API, reglas de anomalías y persistencia permanecen iguales.
+
+Las pruebas nuevas están en `test_water_balance.py`, `test_simulation.py`,
+`finalPrototype.test.ts`, `TankDiagnostics.test.tsx` y regresiones de interacción
+y SimulationPanel. `check-final-prototype-browser.mjs` prueba píxeles, pausas,
+movimiento reducido y pérdida WebGL; `measure-pose-browser.mjs` mide solo una
+señal sintética. Instalación/configuración siguen en README; los ensayos Edge
+usan el laboratorio aislado, sin abrir SQLite personal.
+Consultar [evidencia, rendimiento, seguridad y validación](25_final_academic_prototype.md).
+
+## Sensores interactivos compartidos (12.4)
+
+`sensorInteraction.ts` convierte clic/toque liberados en roles de sensor mediante
+raycasting. `modelSensors.ts` resalta materiales existentes y conserva el modo.
+Los adaptadores `modelSession.ts` y `aruco/overlay.ts` comunican solo roles/contexto
+a React. `SensorInspector.tsx` y `sensorRoles.ts` resuelven datos del Overview por
+UUID del tanque y función. No se añade polling. El escáner limpia al cambiar/perder
+marcador o cerrar; el portal permanece independiente. Flujo, responsabilidades,
+pruebas y límites: [sensores interactivos](24_interactive_tank_sensors.md).
+
+## Portal informativo y marketing académico
+
+`frontend/portal.html` sirve una entrada Vite independiente en
+`http://127.0.0.1:5173/portal.html`; el dashboard conserva `/`. `src/portal.tsx` inicializa
+el tema compartido y monta `PortalPage.tsx`; `portal.css` mantiene su presentación aislada
+y accesible. El enlace “Acerca de AquaSmart” del dashboard permite descubrir el portal.
+
+La página comunica el problema, la propuesta, beneficios del prototipo y el segmento B2B
+propuesto en San Pedro Sula/Valle de Sula. Expone posicionamiento, mensajes, canales y
+acciones de marketing como hipótesis académicas. No afirma que haya campañas, CRM o
+analítica integrados, ni recopila contactos. “Explorar la demo local” dirige al dashboard.
+Telemetría, tanques y anomalías siguen siendo sintéticos; no se atribuyen ahorros medidos,
+sensores físicos ni confirmación automática de fugas. No agrega dependencias ni servicios.
+
+`PortalPage.test.tsx` comprueba mensajes, límites declarados, navegación y CTA; `App.test.tsx`
+verifica el enlace de retorno al portal. Vite compila `index.html` y `portal.html` al mismo
+`frontend/dist/`, conservando el escaneo de integridad del build. Alcance, posición y
+limitaciones vigentes: [entrega académica](15_academic_delivery.md#portal-y-mercadeo-digital).
 
 ## Portal informativo y marketing académico
 

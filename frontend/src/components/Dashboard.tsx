@@ -11,7 +11,7 @@ function Empty({ children }: { children: string }) { return <p className="empty"
 const TankViewer = lazy(() => import('../ar/TankViewer').then(module => ({ default: module.TankViewer })))
 const TankScanner = lazy(() => import('../ar/aruco/TankScanner').then(module => ({ default: module.TankScanner })))
 
-export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }: { data: Overview; refreshKey: number; onReportAlert?: (alert: Alert) => void; onIncidentSelect?: (id: string) => void }) {
+export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect, running = true }: { data: Overview; refreshKey: number; running?:boolean; onReportAlert?: (alert: Alert) => void; onIncidentSelect?: (id: string) => void }) {
   const { summary } = data
   const [selectedTankId, setSelectedTankId] = useState('')
   const [scanning, setScanning] = useState(false)
@@ -43,8 +43,8 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
     }
   }, [data.alerts, data.sensors, data.tanks])
   return <>
-    {scanning && <Suspense fallback={<p role="status">Cargando escáner…</p>}><TankScanner data={data} onClose={() => setScanning(false)} /></Suspense>}
-    {selectedTank && <Suspense fallback={<p role="status">Cargando visor 3D…</p>}><TankViewer tank={selectedTank} data={data} onClose={() => setSelectedTankId('')} /></Suspense>}
+    {scanning && <Suspense fallback={<p role="status">Cargando escáner…</p>}><TankScanner data={data} running={running} onClose={() => setScanning(false)} /></Suspense>}
+    {selectedTank && <Suspense fallback={<p role="status">Cargando visor 3D…</p>}><TankViewer tank={selectedTank} data={data} running={running} onClose={() => setSelectedTankId('')} /></Suspense>}
     <section className="stats-grid" aria-label="Indicadores de la residencial">
       {stats.map(stat => <article className="stat-card" key={stat.label}>
         <div><p>{stat.label}</p><strong>{stat.value}</strong><span>{stat.detail}</span></div>

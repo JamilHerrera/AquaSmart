@@ -6,6 +6,13 @@ const baseline = { running: false, scenario: 'normal', tick_count: 0, interval_s
   rules: { low_level_percent: 20, recovery_level_percent: 25, outlet_threshold_lpm: 18,
     imbalance_threshold_lpm: 8, imbalance_ticks: 3, offline_seconds: 6 } }
 beforeEach(() => vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000'))
+it('shares the existing running state with viewers without an extra request',async()=>{
+  const running=vi.fn(),request=vi.fn(async()=>({ok:true,headers:new Headers({'X-AquaSmart-Source':'local'}),json:async()=>({...baseline,running:true})}))
+  vi.stubGlobal('fetch',request)
+  render(<SimulationPanel refreshKey={0} onChange={()=>{}} onRunningChange={running} />)
+  await waitFor(()=>expect(running).toHaveBeenLastCalledWith(true))
+  expect(request).toHaveBeenCalledOnce()
+})
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 it('selects, starts, pauses and resets using backend commands', async () => {
   let state = { ...baseline }

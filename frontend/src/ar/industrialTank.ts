@@ -1,4 +1,6 @@
 import { BoxGeometry, BufferGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Material, Matrix4, Mesh, MeshStandardMaterial, Object3D, TorusGeometry } from 'three'
+import { highlightSensor } from './modelSensors'
+import type { SensorRole } from './sensorRoles'
 
 export type TankViewMode = 'exterior' | 'transparent' | 'sensors'
 /** Per-instance caches: sharing inside one tank never invalidates another viewer. */
@@ -15,6 +17,7 @@ export function createIndustrialTank() {
   const material = (color: number, role = 'structure', roughness = .48, metalness = .5) => {
     const value = new MeshStandardMaterial({color,roughness,metalness})
     value.userData.role = role
+    value.userData.baseColor=color
     return value
   }
   const steel = material(0xabb9c2), graphite = material(0x48545e)
@@ -78,11 +81,12 @@ export function setTankViewMode(tank: Group, mode: TankViewMode) {
     const role = material.userData.role
     const opacity = role === 'shell' ? mode === 'exterior' ? 1 : mode === 'sensors' ? .07 : .2
       : role === 'water' ? mode === 'sensors' ? .15 : .7
-        : role === 'sensor' ? 1 : mode === 'sensors' ? .28 : 1
+        : role === 'sensor' ? 1 : mode === 'sensors' ? .45 : 1
     const transparent = opacity < 1
     if (material.transparent !== transparent) { material.transparent=transparent;material.needsUpdate=true }
     material.opacity=opacity;material.depthWrite=!transparent
     material.emissive.copy(material.color);material.emissiveIntensity=role === 'sensor' && mode === 'sensors' ? .5 : 0
   }
   tank.userData.viewMode=mode
+  highlightSensor(tank,(tank.userData.selectedSensor as SensorRole | null) ?? null)
 }

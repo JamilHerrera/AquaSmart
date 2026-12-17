@@ -5,9 +5,13 @@ import { measurementTime } from '../components/HistoryChart'
 import { createSession, type Session } from './modelSession'
 import { TankViewControls } from './TankViewControls'
 import type { TankViewMode } from './tankScene'
+import { SensorInspector, type SensorSelection } from './SensorInspector'
+import type { SensorRole } from './sensorRoles'
+import { tankTelemetry } from './tankTelemetry'
+import { TankDiagnostics } from './TankDiagnostics'
 import './viewer.css'
 
-export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview; onClose(): void }) {
+export function TankViewer({ tank, data, onClose, running=true }: { tank: Tank; data: Overview; running?:boolean; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const viewport = useRef<HTMLDivElement>(null)
   const owned = useRef<Session | null>(null)
@@ -19,6 +23,11 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [viewMode, setViewMode] = useState<TankViewMode>('transparent')
+  const [sensorSelection,setSensorSelection]=useState<SensorSelection | null>(null)
+  function selectSensor(role: SensorRole | null) {
+    setSensorSelection(role ? {tankId:tank.id,role} : null)
+    owned.current?.selectSensor?.(role)
+  }
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     const modal = dialog.current
@@ -27,7 +36,9 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
   }, [])
   useEffect(() => {
     let current = true
+    setSensorSelection(null)
     const session = createSession(viewport.current!, { level: latestLevel.current,
+      onSensorSelect: role => { if (current) setSensorSelection(role ? {tankId:tank.id,role} : null) },
       onFailure: () => { if (current) setError('La escena se interrumpió. Vuelve a abrir el visor.') } })
     owned.current = session
     session.ready.then(() => { if (current) setLoading(false) }).catch(() => {
@@ -37,6 +48,7 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
   }, [tank.id])
   useEffect(() => { owned.current?.setLevel?.(level) }, [level])
   useEffect(() => { owned.current?.setViewMode?.(viewMode) }, [viewMode,tank.id])
+  useEffect(()=>{owned.current?.setTelemetry?.(tankTelemetry(data,tank.id,running))},[data,tank.id,running])
   const alerts = data.alerts.filter(alert => !alert.closed_at && sensors.some(sensor => sensor.id === alert.sensor_id))
   return <dialog className="tank-viewer" ref={dialog} aria-labelledby="tank-viewer-title" onCancel={event => { event.preventDefault(); onClose() }}>
     <header className="viewer-header"><div><p className="eyebrow">VISUALIZACIÓN 3D · DATOS SIMULADOS</p><h2 id="tank-viewer-title">{tank.name}</h2></div>
@@ -54,6 +66,9 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
       <section className="viewer-information" aria-label="Datos del tanque seleccionado">
         <dl><dt>Nivel sintético</dt><dd>{level === null ? 'Sin muestras' : `${formatMeasurement(level)}%`}</dd><dt>Capacidad nominal</dt><dd>{formatMeasurement(tank.capacity_m3)} m³</dd></dl>
         <p>{levelSensor?.latest_reading ? measurementTime(levelSensor.latest_reading.measured_at) : 'Sin hora de lectura'} · {levelSensor?.telemetry_status === 'offline' ? 'Sin comunicación: última lectura conservada' : 'Origen sintético'}</p>
+        <SensorInspector data={data} tankId={tank.id} selection={sensorSelection} onSelect={selectSensor} />
+        <TankDiagnostics data={data} tankId={tank.id} running={running} />
+        <details><summary>Resumen del tanque</summary>
         <h3>Sensores: ubicación propuesta</h3>
         <ul>{(['level', 'inlet', 'outlet'] as const).map(role => {
           const sensor = sensors.find(item => role === 'level' ? item.measurement_kind === 'level' : item.flow_role === role)
@@ -61,6 +76,7 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
         })}</ul>
         <p>Posiciones ilustrativas, sin calibración ni escala física. El porcentaje de nivel no equivale automáticamente al porcentaje de volumen.</p>
         <h3>Alertas activas</h3>{alerts.length ? <ul>{alerts.map(alert => <li key={alert.id}>{alert.severity === 'critical' ? 'Crítica' : 'Advertencia'}: {alert.message}</li>)}</ul> : <p>Sin alertas activas para este tanque.</p>}
+        </details>
       </section></div>
   </dialog>
 }

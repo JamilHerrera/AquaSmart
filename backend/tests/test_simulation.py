@@ -47,6 +47,22 @@ def test_normal_generates_coherent_readings_and_preserves_original_seed(simulati
     assert sha256(SEED_PATH.read_bytes()).hexdigest() == before
 
 
+def test_empty_leak_tank_publishes_available_flow_instead_of_requested_32(simulation):
+    simulation.start("leak")
+    tank_id = simulation._data["tanks"][1]["id"]
+    simulation._levels[tank_id] = 0
+    step(simulation)
+    data = simulation.snapshot()
+    sensors = {item["id"]: item for item in data["sensors"] if item["tank_id"] == tank_id}
+    latest = {}
+    for reading in data["sensor_readings"]:
+        if reading["sensor_id"] in sensors:
+            sensor = sensors[reading["sensor_id"]]
+            latest[sensor["flow_role"] or "level"] = reading["value"]
+    assert latest["level"] == 0
+    assert latest["outlet"] == latest["inlet"] < 18
+
+
 def test_low_level_deduplicates_and_recovers(simulation):
     simulation.start("low_level")
     identifier = active(simulation)[0]["id"]
