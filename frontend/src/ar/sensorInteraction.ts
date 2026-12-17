@@ -56,7 +56,17 @@ export function createSensorInteraction(model: Group, camera: Camera, element: H
     if (!rectangle.width || !rectangle.height || event.clientX<rectangle.left || event.clientX>rectangle.right || event.clientY<rectangle.top || event.clientY>rectangle.bottom) return
     point.set((event.clientX-rectangle.left)/rectangle.width*2-1,1-(event.clientY-rectangle.top)/rectangle.height*2)
     const role=pickSensor(model,camera,point,ray)
-    select(role === selected ? null : role)
+    let target=role
+    if(!target){
+      const candidates=new Set<SensorRole>(),centerX=point.x,centerY=point.y,radius=event.pointerType==='touch'?14:10
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]]){
+        point.set(centerX+dx*radius*2/rectangle.width,centerY+dy*radius*2/rectangle.height)
+        if(Math.abs(point.x)>1 || Math.abs(point.y)>1)continue
+        const nearby=pickSensor(model,camera,point,ray);if(nearby)candidates.add(nearby)
+      }
+      if(candidates.size===1)target=[...candidates][0]
+    }
+    select(target === selected ? null : target)
   }
   // Capture phase runs before OrbitControls releases pointer capture on pointerup.
   element.addEventListener('pointerdown',down,true);element.addEventListener('pointermove',move,true);element.addEventListener('pointerup',up,true)

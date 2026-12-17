@@ -4,8 +4,11 @@ import { createTank, disposeTank, setTankLevel, setTankViewMode, type TankViewMo
 import { addTankLighting } from './sceneLighting'
 import { createSensorInteraction } from './sensorInteraction'
 import type { SensorRole } from './sensorRoles'
+import { createFlowVisual } from './flowVisual'
+import { applyTelemetry } from './modelTelemetry'
+import type { TankTelemetry } from './tankTelemetry'
 
-export interface Session { ready: Promise<void>; stop(): void; setLevel(level: number | null): void; reset(): void; zoom(factor: number): void; setViewMode?(mode: TankViewMode): void; selectSensor?(role: SensorRole | null): void }
+export interface Session { ready: Promise<void>; stop(): void; setLevel(level: number | null): void; reset(): void; zoom(factor: number): void; setViewMode?(mode: TankViewMode): void; selectSensor?(role: SensorRole | null): void;setTelemetry?(value: TankTelemetry):void }
 
 /** Owns only Three.js resources. No detector, camera permission or extra polling. */
 export function createSession(container: HTMLElement, options: { level: number | null; onFailure(): void; onSensorSelect?(role: SensorRole | null): void }): Session {
@@ -18,6 +21,9 @@ export function createSession(container: HTMLElement, options: { level: number |
   const scene = new Scene()
   const camera = new PerspectiveCamera(45, 4 / 3, .01, 100)
   const tank = createTank(true)
+  const flow=createFlowVisual(tank)
+  let telemetry: TankTelemetry | null=null,lastFrame=performance.now()
+  const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
   setTankLevel(tank, options.level)
   scene.add(tank)
   addTankLighting(scene)
@@ -34,12 +40,14 @@ export function createSession(container: HTMLElement, options: { level: number |
     observer?.disconnect()
     interaction?.dispose()
     controls?.dispose()
+    renderer?.domElement.removeEventListener('webglcontextlost',lost)
     disposeTank(tank)
     renderer?.dispose()
     renderer?.forceContextLoss()
     renderer?.domElement.remove()
     scene.clear()
   }
+  function lost(event: Event){event.preventDefault();if(!stopped){stop();options.onFailure()}}
   async function start() {
     try {
       renderer = new WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'low-power' })
@@ -47,6 +55,7 @@ export function createSession(container: HTMLElement, options: { level: number |
       renderer.setClearColor(0x0a151e, 0)
       renderer.domElement.dataset.level = String(options.level ?? 'unknown')
       container.append(renderer.domElement)
+      renderer.domElement.addEventListener('webglcontextlost',lost)
       camera.position.set(1.7, 1.3, 2.3)
       controls = new OrbitControls(camera, renderer.domElement)
       controls.target.set(0, .4, 0)
@@ -63,6 +72,8 @@ export function createSession(container: HTMLElement, options: { level: number |
       const render = () => {
         if (stopped) return
         try {
+          const now=performance.now()
+          flow.step((now-lastFrame)/1000,[telemetry?.inlet.value??null,telemetry?.outlet.value??null],(motion?.matches??false)||telemetry?.running===false);lastFrame=now
           renderer!.render(scene, camera)
           renderer!.domElement.dataset.rendered = 'true'
           frame = requestAnimationFrame(render)
@@ -72,6 +83,7 @@ export function createSession(container: HTMLElement, options: { level: number |
     } catch (error) { stop(); throw error }
   }
   return { ready: start(), stop,
+    setTelemetry(value){if(!stopped){telemetry=value;applyTelemetry(tank,value)}},
     selectSensor(role) { interaction?.select(role) },
     setViewMode(mode) { if (!stopped) setTankViewMode(tank,mode) },
     setLevel(level) { if (!stopped) { setTankLevel(tank, level); if (renderer) renderer.domElement.dataset.level = String(level ?? 'unknown') } },

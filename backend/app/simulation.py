@@ -10,6 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from app.anomaly_rules import AnomalyRules, RuleSettings
 from app.demo_seed import load_demo_seed
 from app.incident_reports import IncidentReports, sanitize_photo
+from app.water_balance import balance_interval
 
 INTERVAL_SECONDS = 2
 MAX_READINGS_PER_SENSOR = 120
@@ -105,8 +106,8 @@ class Simulation:
             inlet = 12 + math.sin(self.tick_count / 3 + index) * .6
             outlet = (32 if self.scenario == "leak" and index == 1 else 10) + math.sin(self.tick_count / 4) * .4
             # L/min → m³ → percentage of tank capacity. Scenario changes set initial conditions.
-            self._levels[tank["id"]] = min(100, max(0, self._levels[tank["id"]]
-                + (inlet - outlet) * elapsed / 60 / 1000 / tank["capacity_m3"] * 100))
+            self._levels[tank["id"]], inlet, outlet = balance_interval(
+                self._levels[tank["id"]], tank["capacity_m3"], inlet, outlet, elapsed)
             for sensor in self._data["sensors"]:
                 if sensor["tank_id"] != tank["id"] or sensor["status"] != "enabled":
                     continue

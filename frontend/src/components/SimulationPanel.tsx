@@ -7,12 +7,13 @@ export const scenarioNames: Record<Scenario, string> = {
   leak: 'Posible fuga · tanque 2', offline: 'Sin comunicación · sensor de salida del tanque 3',
 }
 
-export function SimulationPanel({ refreshKey, onChange }: { refreshKey: number; onChange: () => void }) {
+export function SimulationPanel({ refreshKey, onChange, onRunningChange }: { refreshKey: number; onChange: () => void;onRunningChange?:(running:boolean)=>void }) {
   const [state, setState] = useState<SimulationState | null>(null)
   const [scenario, setScenario] = useState<Scenario>('normal')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const command = useRef<AbortController | null>(null)
+  useEffect(()=>{onRunningChange?.(state?.running===true && !error)},[state?.running,error,onRunningChange])
   useEffect(() => {
     const controller = new AbortController()
     let active = true

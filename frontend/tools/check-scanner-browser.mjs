@@ -24,6 +24,7 @@ await withBrowser('http://127.0.0.1:5184/', async ({evaluate,call,until,delay,er
     assert(await evaluate(`document.querySelector('[aria-label="Tanque identificado"]').textContent.includes('Tanque sintético ${id}')`),'Wrong tank information')
   }
   await evaluate("document.querySelector('.scanner-stage').scrollIntoView({block:'center'})")
+  await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
   await delay(150)
   const rectangle = await evaluate("(() => { const r=document.querySelector('.scanner-stage').getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,scale:1} })()")
   assert(rectangle.y>=0 && rectangle.y+rectangle.height<=1000,'Stage must be visible for pixel verification')
