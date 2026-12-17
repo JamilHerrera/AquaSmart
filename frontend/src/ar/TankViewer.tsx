@@ -5,6 +5,8 @@ import { measurementTime } from '../components/HistoryChart'
 import { createSession, type Session } from './modelSession'
 import { TankViewControls } from './TankViewControls'
 import type { TankViewMode } from './tankScene'
+import { SensorInspector, type SensorSelection } from './SensorInspector'
+import type { SensorRole } from './sensorRoles'
 import './viewer.css'
 
 export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview; onClose(): void }) {
@@ -19,6 +21,11 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [viewMode, setViewMode] = useState<TankViewMode>('transparent')
+  const [sensorSelection,setSensorSelection]=useState<SensorSelection | null>(null)
+  function selectSensor(role: SensorRole | null) {
+    setSensorSelection(role ? {tankId:tank.id,role} : null)
+    owned.current?.selectSensor?.(role)
+  }
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
     const modal = dialog.current
@@ -27,7 +34,9 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
   }, [])
   useEffect(() => {
     let current = true
+    setSensorSelection(null)
     const session = createSession(viewport.current!, { level: latestLevel.current,
+      onSensorSelect: role => { if (current) setSensorSelection(role ? {tankId:tank.id,role} : null) },
       onFailure: () => { if (current) setError('La escena se interrumpió. Vuelve a abrir el visor.') } })
     owned.current = session
     session.ready.then(() => { if (current) setLoading(false) }).catch(() => {
@@ -62,5 +71,6 @@ export function TankViewer({ tank, data, onClose }: { tank: Tank; data: Overview
         <p>Posiciones ilustrativas, sin calibración ni escala física. El porcentaje de nivel no equivale automáticamente al porcentaje de volumen.</p>
         <h3>Alertas activas</h3>{alerts.length ? <ul>{alerts.map(alert => <li key={alert.id}>{alert.severity === 'critical' ? 'Crítica' : 'Advertencia'}: {alert.message}</li>)}</ul> : <p>Sin alertas activas para este tanque.</p>}
       </section></div>
+    <SensorInspector data={data} tankId={tank.id} selection={sensorSelection} onSelect={selectSensor} />
   </dialog>
 }

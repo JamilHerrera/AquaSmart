@@ -1,9 +1,19 @@
 # Guía de comprensión del código de AquaSmart
 
-> Fase 12.3 vigente: modelo industrial procedural compartido por visor 3D y ArUco.
-> Modos Exterior, Transparente y Sensores; sin nuevas dependencias ni cambios de
-> backend/SQLite/IoT. Experiencia física pendiente de validación del usuario.
-> [Responsabilidades, conexiones, rendimiento y pruebas](23_industrial_tank_model.md).
+> Fase 12.4 vigente: sensores interactivos compartidos por visor 3D y ArUco,
+> con selección accesible y datos del Overview. Portal publicitario conservado.
+> Sin dependencias nuevas ni cambios backend/SQLite/IoT; validación física pendiente.
+> [Responsabilidades, flujo, pruebas y limitaciones](24_interactive_tank_sensors.md).
+
+## Sensores interactivos compartidos (12.4)
+
+`sensorInteraction.ts` convierte clic/toque liberados en roles de sensor mediante
+raycasting. `modelSensors.ts` resalta materiales existentes y conserva el modo.
+Los adaptadores `modelSession.ts` y `aruco/overlay.ts` comunican solo roles/contexto
+a React. `SensorInspector.tsx` y `sensorRoles.ts` resuelven datos del Overview por
+UUID del tanque y función. No se añade polling. El escáner limpia al cambiar/perder
+marcador o cerrar; el portal permanece independiente. Flujo, responsabilidades,
+pruebas y límites: [sensores interactivos](24_interactive_tank_sensors.md).
 
 ## Portal informativo y marketing académico
 

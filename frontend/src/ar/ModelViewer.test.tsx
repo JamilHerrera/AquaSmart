@@ -18,6 +18,22 @@ function data(level: number | null = 35): Overview {
   }
 }
 const session = () => ({ ready: Promise.resolve(), stop: vi.fn(), setLevel: vi.fn(), reset: vi.fn(), zoom: vi.fn() })
+it('connects model selection and accessible selection to live backend data and clears a changed tank',async()=>{
+  const engine={...session(),selectSensor:vi.fn()};factory.mockReturnValue(engine)
+  const original=data(0),view=render(<TankViewer tank={original.tanks[0]} data={original} onClose={()=>{}} />)
+  await screen.findByText(/Arrastra con el ratón/)
+  act(()=>factory.mock.calls[0][1].onSensorSelect?.('level'))
+  expect(screen.getByText('Seleccionado: Sensor de nivel.')).toBeTruthy()
+  expect(screen.getByRole('region',{name:'Sensor seleccionado'}).textContent).toContain('0')
+  view.rerender(<TankViewer tank={original.tanks[0]} data={data(65)} onClose={()=>{}} />)
+  expect(screen.getByRole('region',{name:'Sensor seleccionado'}).textContent).toContain('65')
+  fireEvent.click(screen.getByRole('button',{name:'Deseleccionar sensor'}));expect(engine.selectSensor).toHaveBeenLastCalledWith(null)
+  fireEvent.click(screen.getByRole('button',{name:'Sensor de nivel'}));expect(engine.selectSensor).toHaveBeenLastCalledWith('level')
+  const old=factory.mock.calls[0][1].onSensorSelect
+  view.rerender(<TankViewer tank={{...original.tanks[0],id:'another-tank'}} data={original} onClose={()=>{}} />)
+  act(()=>old?.('level'))
+  expect(screen.queryByText('Seleccionado: Sensor de nivel.')).toBeNull()
+})
 it('changes visual mode on the owned session without recreating the viewer', async () => {
   const engine={...session(),setViewMode:vi.fn()};factory.mockReturnValue(engine)
   const original=data();render(<TankViewer tank={original.tanks[0]} data={original} onClose={()=>{}} />)
