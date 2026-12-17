@@ -29,7 +29,9 @@ export default defineConfig(({ mode }) => {
         this.emitFile({ type: 'asset', fileName: 'build-integrity.json', source: JSON.stringify({ arjsIncluded: false, arucoExperimental: true }) })
       },
     } satisfies Plugin] : [])],
-    build: laboratory ? { outDir: `../../dist-labs/${laboratory}`, emptyOutDir: true } : {},
+    build: laboratory ? { outDir: `../../dist-labs/${laboratory}`, emptyOutDir: true } : {
+      rollupOptions: { input: { app: 'index.html', portal: 'portal.html' } },
+    },
     server: { fs: { allow: [laboratory ? '../..' : '.'] } },
     optimizeDeps: { exclude: ['js-aruco2', 'js-aruco2/src/posit1.js'] },
     test: { environment: 'jsdom', clearMocks: true },
