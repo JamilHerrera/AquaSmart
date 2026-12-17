@@ -32,6 +32,28 @@ Los ejemplos manuales se conservan en el README. Cada computadora tiene sus prop
 reportes locales; no hay sincronización entre compañeros. Mantener un backend y un worker
 por base. No exponer el puerto a internet ni cambiar el host a 0.0.0.0.
 
+## Portal y mercadeo digital
+
+Con la demo iniciada, abrir `http://127.0.0.1:5173/portal.html`. El portal es una página
+informativa dentro del mismo frontend; `/` permanece como dashboard. El CTA “Explorar la
+demo local” lleva a ese dashboard y el enlace “Acerca de AquaSmart” permite volver al portal.
+No hay formulario de contacto ni recolección de datos personales; un canal comercial oficial
+debe definirse antes de publicar una solicitud real de información.
+
+La estrategia toma como **segmento propuesto**, todavía por validar, a administradores,
+juntas de condominios y gestores inmobiliarios de residenciales urbanas, inicialmente en
+San Pedro Sula y el Valle de Sula. Posiciona AquaSmart como prototipo local que reúne una
+vista demostrativa de tanques, reglas explicables y seguimiento de reportes. Los beneficios
+describen la experiencia disponible, no ahorros, prevención ni ROI comprobados.
+
+Canales y acciones presentados como propuesta: contenido/SEO orgánico, publicaciones
+profesionales en LinkedIn, piezas educativas en Facebook/Instagram y seguimiento por
+WhatsApp/correo con consentimiento. Publicidad pagada, CRM y analítica no están activados;
+cualquier gasto o integración requiere autorización. El flujo recomendado para evaluar
+interés es contenido → demostración → entrevistas; un piloto real sería posterior a la
+validación técnica y comercial. Las métricas del avance académico son hipótesis, no
+resultados. No presentar la simulación como telemetría ni como IA entrenada.
+
 ## Preparar el ensayo antes de la presentación
 
 - Instalar y ensayar con anticipación; no actualizar paquetes durante la exposición.

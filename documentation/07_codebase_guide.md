@@ -5,6 +5,25 @@
 > backend/SQLite/IoT. Experiencia física pendiente de validación del usuario.
 > [Responsabilidades, conexiones, rendimiento y pruebas](23_industrial_tank_model.md).
 
+## Portal informativo y marketing académico
+
+`frontend/portal.html` sirve una entrada Vite independiente en
+`http://127.0.0.1:5173/portal.html`; el dashboard conserva `/`. `src/portal.tsx` inicializa
+el tema compartido y monta `PortalPage.tsx`; `portal.css` mantiene su presentación aislada
+y accesible. El enlace “Acerca de AquaSmart” del dashboard permite descubrir el portal.
+
+La página comunica el problema, la propuesta, beneficios del prototipo y el segmento B2B
+propuesto en San Pedro Sula/Valle de Sula. Expone posicionamiento, mensajes, canales y
+acciones de marketing como hipótesis académicas. No afirma que haya campañas, CRM o
+analítica integrados, ni recopila contactos. “Explorar la demo local” dirige al dashboard.
+Telemetría, tanques y anomalías siguen siendo sintéticos; no se atribuyen ahorros medidos,
+sensores físicos ni confirmación automática de fugas. No agrega dependencias ni servicios.
+
+`PortalPage.test.tsx` comprueba mensajes, límites declarados, navegación y CTA; `App.test.tsx`
+verifica el enlace de retorno al portal. Vite compila `index.html` y `portal.html` al mismo
+`frontend/dist/`, conservando el escaneo de integridad del build. Alcance, posición y
+limitaciones vigentes: [entrega académica](15_academic_delivery.md#portal-y-mercadeo-digital).
+
 ## Modelo industrial compartido (12.3)
 
 `tankScene.ts` delega el modelo de los visores a `industrialTank.ts`. Este último
@@ -85,7 +104,7 @@ Sin conexión a FastAPI/SQLite: el módulo de datos queda para otra subfase auto
 Configuración, comandos USB, riesgo del Axios incrustado, licencias, pruebas y
 aceptación pendiente del S22: [guía RA](18_ar_feasibility.md).
 
-Estado vigente: fase 11.4, integración continua y estabilidad operacional sobre `30417b0` (PR #13). Conserva frontend, SQLite, contratos y reglas IoT.
+Antecedente de fase 11.4: integración continua y estabilidad operacional sobre `30417b0` (PR #13). Conserva frontend, SQLite, contratos y reglas IoT.
 
 ## Integración continua y procesos Windows (11.4)
 

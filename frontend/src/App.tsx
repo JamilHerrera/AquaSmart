@@ -66,6 +66,9 @@ export default function App() {
         className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined}
         title={item.label} onClick={() => { setActive(item.id); setMenuOpen(false); if (item.id === 'reports') setReportContext({}) }}><Icon name={item.icon} /><span className="nav-label">{item.label}</span>
         {active === item.id && <span className="nav-active-dot" />}</a>)}</nav>
+      <a className="about-project-card" href="/portal.html" title="Acerca de AquaSmart" onClick={() => setMenuOpen(false)}>
+        <span className="about-project-icon"><Icon name="info" /></span>
+        <span className="about-project-copy"><strong>Acerca de AquaSmart</strong><small>Conoce el proyecto</small></span></a>
       <div className="sidebar-bottom"><span className="local-dot" /> ENTORNO LOCAL
         <p>Un proyecto para cuidar<br />cada gota.</p><small>CEUTEC · Honduras<br />Prototipo académico</small></div>
     </aside>
