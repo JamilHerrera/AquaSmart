@@ -96,7 +96,7 @@ export default function App() {
             if (tank) { setReportContext({ alert_id: alert.id, tank_id: tank.id, sector_id: tank.sector_id, latitude: tank.latitude, longitude: tank.longitude }); openReports() }
           }} /><MapPanel refreshKey={attempt} onReportLocation={point => { setReportContext({ latitude: point.latitude, longitude: point.longitude }); openReports() }} />
           <IncidentPanel data={data} context={reportContext} selectedId={selectedIncident} refreshKey={attempt} onSelect={setSelectedIncident} onChange={() => setAttempt(value => value + 1)} /></>}
-        <footer className="page-footer"><span>AquaSmart · Tecnología para un recurso esencial.</span><span>
+        <footer className="page-footer"><span>AquaSmart · Tecnología para un recurso esencial.</span><a className="about-project-link" href="/portal.html">Acerca de AquaSmart</a><span>
           {data?.summary.latest_measured_at ? `Última lectura: ${new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'America/Tegucigalpa' }).format(new Date(data.summary.latest_measured_at))} · Honduras` : 'Sin fecha de lectura disponible'}
         </span></footer>
       </main>

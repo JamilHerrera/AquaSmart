@@ -10,7 +10,12 @@ Laboratorios independientes desde `frontend`: `npm.cmd run lab:aruco` (puerto 51
 y `npm.cmd run lab:arjs` (5185). No requieren backend ni SQLite.
 Distribuir exclusivamente `frontend/dist/`, nunca `dist-labs/`.
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 11.4: integración continua y estabilidad operacional**. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 12.3: modelo industrial procedural para visor 3D y ArUco**. Presupuesto objetivo: cero.
+
+Portal informativo y estrategia académica de marketing: abre
+http://127.0.0.1:5173/portal.html después de iniciar el proyecto. El portal conserva el
+dashboard en `/` y presenta el segmento B2B y los canales como propuestas, no campañas
+ejecutadas. La demo enlazada utiliza datos sintéticos.
 
 Validación completa aislada en Windows, después de instalar dependencias:
 
