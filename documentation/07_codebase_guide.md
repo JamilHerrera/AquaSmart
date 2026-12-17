@@ -1,9 +1,29 @@
 # Guía de comprensión del código de AquaSmart
 
-> Fase 12.4 vigente: sensores interactivos compartidos por visor 3D y ArUco,
-> con selección accesible y datos del Overview. Portal publicitario conservado.
-> Sin dependencias nuevas ni cambios backend/SQLite/IoT; validación física pendiente.
-> [Responsabilidades, flujo, pruebas y limitaciones](24_interactive_tank_sensors.md).
+> Fase 12.5: flujo ilustrativo y diagnóstico compartidos por visor 3D y ArUco,
+> inspección junto al modelo y suavizado acotado de pose. Corrección interna del
+> balance de volumen sintético; contratos, reglas de detección y SQLite conservados.
+> Sin dependencias nuevas. 522 pruebas aprobadas; validación física pendiente.
+> [Responsabilidades, flujo, pruebas y limitaciones](25_final_academic_prototype.md).
+
+## Finalización funcional compartida (12.5)
+
+`tankTelemetry.ts` resuelve lecturas y alertas por UUID/rol sin umbrales nuevos.
+`TankDiagnostics.tsx` muestra estados y `modelTelemetry.ts` colorea materiales.
+`flowVisual.ts` comparte flechas instanciadas entre `modelSession.ts` y
+`aruco/overlay.ts`, dentro del RAF existente; `PoseSmoother` filtra poses válidas
+y se reinicia al perder/cambiar marcador. App transmite el estado de simulación
+ya consultado, sin polling adicional. Los paneles quedan junto al modelo.
+`backend/app/water_balance.py` limita los caudales sintéticos antes de crear
+lecturas; API, reglas de anomalías y persistencia permanecen iguales.
+
+Las pruebas nuevas están en `test_water_balance.py`, `test_simulation.py`,
+`finalPrototype.test.ts`, `TankDiagnostics.test.tsx` y regresiones de interacción
+y SimulationPanel. `check-final-prototype-browser.mjs` prueba píxeles, pausas,
+movimiento reducido y pérdida WebGL; `measure-pose-browser.mjs` mide solo una
+señal sintética. Instalación/configuración siguen en README; los ensayos Edge
+usan el laboratorio aislado, sin abrir SQLite personal.
+Consultar [evidencia, rendimiento, seguridad y validación](25_final_academic_prototype.md).
 
 ## Sensores interactivos compartidos (12.4)
 

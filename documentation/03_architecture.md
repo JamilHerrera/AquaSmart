@@ -1,9 +1,10 @@
 # Arquitectura y decisiones
 
-> Fase 12.4 vigente: sensores interactivos compartidos por visor 3D y ArUco,
-> con selección accesible y datos del Overview. Portal publicitario conservado.
-> Sin dependencias nuevas ni cambios backend/SQLite/IoT; validación física pendiente.
-> [Responsabilidades, flujo, pruebas y limitaciones](24_interactive_tank_sensors.md).
+> Fase 12.5: flujo ilustrativo y diagnóstico compartidos por visor 3D y ArUco,
+> inspección junto al modelo y suavizado acotado de pose. Corrección interna del
+> balance de volumen sintético; contratos, reglas de detección y SQLite conservados.
+> Sin dependencias nuevas. 522 pruebas aprobadas; validación física pendiente.
+> [Responsabilidades, flujo, pruebas y limitaciones](25_final_academic_prototype.md).
 
 ## Estabilización RA 12.2.1
 

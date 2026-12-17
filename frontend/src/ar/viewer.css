@@ -18,6 +18,16 @@
 .viewer-stage { position:relative; width:100%; aspect-ratio:4/3; align-self:start; background:#0a151e; overflow:hidden; border-radius:12px; touch-action:none; }
 .viewer-stage video, .viewer-stage canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
 .viewer-stage-wrap { position:relative; align-self:start; }
+.viewer-stage-wrap, .scanner-stage-wrap { position:sticky; top:0; align-self:start; z-index:3; background:var(--surface); }
+.viewer-grid > .viewer-information { max-height:62dvh; overflow:auto; padding-right:6px; min-width:0; }
+.viewer-information .sensor-inspector { margin-top:12px; padding:10px; }
+.tank-diagnostics { padding:12px 0; overflow-wrap:anywhere; }
+.tank-diagnostics ul { padding-left:18px; }
+.tank-diagnostics li { margin-block:10px; }
+.diagnosis-critical { border-left:3px solid var(--critical,#ef6464); padding-left:8px; }
+.diagnosis-warning { border-left:3px solid var(--warning,#e7ae4c); padding-left:8px; }
+.diagnosis-offline { border-left:3px dashed var(--text); padding-left:8px; }
+@media(max-width:768px) { .viewer-grid > .viewer-information { max-height:48dvh; } }
 .viewer-frame { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
 .viewer-frame span { width:38%; aspect-ratio:1; border:2px dashed #e7ae4c; border-radius:4px; box-shadow:0 0 0 1px #102c43; }
 .frame-detected span { border-color:#40e2b0; border-style:solid; }

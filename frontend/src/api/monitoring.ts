@@ -5,7 +5,7 @@ export interface Sensor {
   flow_role: 'inlet' | 'outlet' | null; status: 'enabled' | 'disabled'; unit: '%' | 'L/min'; latest_reading: Reading | null
   telemetry_status?: 'historical' | 'online' | 'offline' | 'pending'
 }
-export interface Alert { id: string; sensor_id: string; severity: 'critical' | 'warning'; message: string; closed_at: string | null; opened_at: string; origin?: 'historical' | 'simulation' }
+export interface Alert { id: string; sensor_id: string; severity: 'critical' | 'warning'; message: string; closed_at: string | null; opened_at: string; origin?: 'historical' | 'simulation'; rule_code?: 'low_level' | 'possible_leak' | 'sensor_offline' | 'flow_imbalance' }
 export interface Incident { id: string; sector_id: string; tank_id: string | null; description: string; status: 'open' | 'in_progress' | 'resolved'; created_at: string; title?: string; category?: string; has_photo?: boolean; source?: 'demo_seed' | 'local_report'; alert_context?: string; latitude: number; longitude: number }
 export interface IncidentDetail extends Incident { history: { status: Incident['status']; created_at: string }[] }
 export interface ReportInput { title: string; description: string; category: string; sector_id: string; tank_id: string | null; latitude: number; longitude: number; alert_id?: string; photo_base64?: string }

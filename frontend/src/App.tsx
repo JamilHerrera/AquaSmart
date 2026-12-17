@@ -30,6 +30,7 @@ export default function App() {
   const [active, setActive] = useState('overview')
   const [reportContext, setReportContext] = useState<ReportContext>({})
   const [selectedIncident, setSelectedIncident] = useState('')
+  const [simulationRunning,setSimulationRunning]=useState(false)
   function openReports() { window.location.hash = 'reports'; setActive('reports') }
   useEffect(() => {
     const controller = new AbortController()
@@ -88,9 +89,9 @@ export default function App() {
           {data && ' Se conservan los últimos datos cargados.'}</div>}
         {loading && !data && <div role="status" className="loading-state"><div className="skeleton-row">{[0, 1, 2, 3].map(index => <div key={index} />)}</div>
           <p>Cargando datos de AquaSmart…</p></div>}
-        {data && <><SimulationPanel refreshKey={attempt} onChange={() => setAttempt(value => value + 1)} />
+        {data && <><SimulationPanel refreshKey={attempt} onChange={() => setAttempt(value => value + 1)} onRunningChange={setSimulationRunning} />
           <div className="demo-shortcuts"><a href="#simulation">1. Simular escenario</a><a href="#map">2. Localizar problema</a><a href="#reports" onClick={() => setReportContext({})}>3. Crear reporte</a></div>
-          <Dashboard data={data} refreshKey={attempt} onIncidentSelect={id => { setSelectedIncident(id); openReports() }} onReportAlert={alert => {
+          <Dashboard data={data} refreshKey={attempt} running={simulationRunning} onIncidentSelect={id => { setSelectedIncident(id); openReports() }} onReportAlert={alert => {
             const sensor = data.sensors.find(item => item.id === alert.sensor_id)
             const tank = data.tanks.find(item => item.id === sensor?.tank_id)
             if (tank) { setReportContext({ alert_id: alert.id, tank_id: tank.id, sector_id: tank.sector_id, latitude: tank.latitude, longitude: tank.longitude }); openReports() }

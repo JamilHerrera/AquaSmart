@@ -10,12 +10,15 @@ import { TankViewControls } from '../TankViewControls'
 import type { TankViewMode } from '../tankScene'
 import { SensorInspector, type SensorSelection } from '../SensorInspector'
 import type { SensorRole } from '../sensorRoles'
+import { tankTelemetry, type TankTelemetry } from '../tankTelemetry'
+import { TankDiagnostics } from '../TankDiagnostics'
 import '../viewer.css'
 import './scanner.css'
 
-export function TankScanner({ data, onClose }: { data: Overview; onClose(): void }) {
+export function TankScanner({ data, onClose, running:simulationRunning=true }: { data: Overview; running?:boolean; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null), video = useRef<HTMLVideoElement>(null), corners = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null)
   const latestData = useRef(data); latestData.current = data
+  const latestRunning=useRef(simulationRunning);latestRunning.current=simulationRunning
   const camera = useRef<ReturnType<typeof startCamera> | null>(null), overlay = useRef<ReturnType<typeof createOverlay> | null>(null)
   const generation = useRef(0), lastMetrics = useRef(0)
   const [running, setRunning] = useState(false), [message, setMessage] = useState('Cámara apagada.'), [error, setError] = useState('')
@@ -45,8 +48,12 @@ export function TankScanner({ data, onClose }: { data: Overview; onClose(): void
     stop(); setError(''); setRunning(true); setMessage('Solicitando cámara…')
     const active = generation.current
     let confirmedId = '', confirmations = 0
+    let cachedData: Overview | null=null,cachedId='',cachedRunning=simulationRunning,cachedVisual: TankTelemetry | null=null
     try {
-      overlay.current = createOverlay(stage.current!,{onSensorSelect:(role,id)=>{if(active===generation.current)setSensorSelection(role && id && id===trackedTank.current ? {tankId:id,role} : null)}})
+      overlay.current = createOverlay(stage.current!,{
+        onSensorSelect:(role,id)=>{if(active===generation.current)setSensorSelection(role && id && id===trackedTank.current ? {tankId:id,role} : null)},
+        onFailure:()=>{if(active===generation.current){stop();setError('La escena gráfica se interrumpió. Cámara detenida; vuelve a iniciar el visor.')}}
+      })
       overlay.current.setViewMode?.(latestMode.current)
       const session = startCamera(video.current!, corners.current!, frame => {
         if (active !== generation.current) return
@@ -61,6 +68,8 @@ export function TankScanner({ data, onClose }: { data: Overview; onClose(): void
           if (confirmations >= 2) {
             const level = latestData.current.sensors.find(sensor => sensor.tank_id === selected.tank.id && sensor.measurement_kind === 'level')?.latest_reading?.value ?? null
             overlay.current?.show(pose, frame.width, frame.height, selected.tank.id, level)
+            if(cachedData!==latestData.current || cachedId!==selected.tank.id || cachedRunning!==latestRunning.current){cachedData=latestData.current;cachedId=selected.tank.id;cachedRunning=latestRunning.current;cachedVisual=tankTelemetry(cachedData,cachedId,cachedRunning)}
+            overlay.current?.setTelemetry?.(cachedVisual!)
             trackedTank.current=selected.tank.id
             setTankId(selected.tank.id); setMessage(`ID ${selected.marker.id} detectado · ${selected.tank.name}. Pose aproximada.`)
           } else setMessage('Confirmando marcador…')
@@ -83,12 +92,14 @@ export function TankScanner({ data, onClose }: { data: Overview; onClose(): void
     <div className="viewer-actions"><button className="refresh-button" disabled={running} onClick={start}>Activar cámara</button><button className="refresh-button" disabled={!running} onClick={stop}>Detener cámara</button></div>
     <TankViewControls value={viewMode} onChange={setViewMode} />
     <p role="status">{message}</p>{error && <p role="alert" className="error-banner">{error}</p>}
-    <div className="viewer-grid"><div><div className="scanner-stage" ref={stage}><video ref={video} muted playsInline /><canvas className="scanner-corners" ref={corners} aria-label="Esquinas del marcador" /></div><small>{metrics}</small></div>
+    <div className="viewer-grid"><div className="scanner-stage-wrap"><div className="scanner-stage" ref={stage}><video ref={video} muted playsInline /><canvas className="scanner-corners" ref={corners} aria-label="Esquinas del marcador" /></div><small>{metrics}</small></div>
       <section className="viewer-information" aria-label="Tanque identificado">{tank ? <><h3>{tank.name}</h3><dl><dt>Capacidad nominal</dt><dd>{formatMeasurement(tank.capacity_m3)} m³</dd><dt>Estado</dt><dd>{alerts.some(alert => alert.severity === 'critical') ? 'Alerta crítica' : alerts.length ? 'Advertencia' : 'Sin alertas activas'}</dd></dl>
         <ul>{(['level','inlet','outlet'] as const).map(role => { const sensor = sensors.find(item => role === 'level' ? item.measurement_kind === 'level' : item.flow_role === role); return <li key={role}><strong>{role === 'level' ? 'Nivel' : role === 'inlet' ? 'Entrada' : 'Salida'}</strong>: {sensor?.latest_reading ? `${formatMeasurement(sensor.latest_reading.value)} ${sensor.unit}` : 'Sin muestras'} · {sensor?.telemetry_status === 'offline' ? 'Sin comunicación; última lectura' : 'Lectura sintética'}</li> })}</ul>
-        <h4>Alertas activas</h4>{alerts.length ? <ul>{alerts.map(alert => <li key={alert.id}>{alert.message}</li>)}</ul> : <p>Sin alertas activas.</p>}</> : <p>No hay un tanque identificado con pose confiable. Encuadra un único marcador ID 0, 1 o 2.</p>}</section></div>
+        <h4>Alertas activas</h4>{alerts.length ? <ul>{alerts.map(alert => <li key={alert.id}>{alert.message}</li>)}</ul> : <p>Sin alertas activas.</p>}</> : <p>No hay un tanque identificado con pose confiable. Encuadra un único marcador ID 0, 1 o 2.</p>}
+        <SensorInspector data={data} tankId={tankId || null} selection={sensorSelection} onSelect={selectSensor} />
+        {tank && <TankDiagnostics data={data} tankId={tank.id} running={simulationRunning} />}
+      </section></div>
     <p>Usa buena iluminación, margen blanco completo y evita reflejos. Ante pérdida o ambigüedad se ocultan modelo y datos. Sin micrófono, grabación ni transmisión de imágenes.</p>
-    <SensorInspector data={data} tankId={tankId || null} selection={sensorSelection} onSelect={selectSensor} />
     <MarkerSheet tanks={data.tanks} /><a href="/aruco/LICENSE-js-aruco2.txt">Licencias del reconocimiento</a>
   </dialog>
 }

@@ -45,6 +45,11 @@ it('clears visual selection and listeners on idempotent disposal',()=>{
   pointer(element,'pointerdown');pointer(element,'pointerup');interaction.select('inlet')
   expect(selected).not.toHaveBeenCalled();expect(model.userData.selectedSensor).toBeNull();disposeTank(model)
 })
+it('accepts a nearby small sensor only when the neighborhood identifies one role',()=>{
+  const {model,camera,element}=setup(),selected=vi.fn(),interaction=createSensorInteraction(model,camera,element,selected)
+  pointer(element,'pointerdown',{clientX:109});pointer(element,'pointerup',{clientX:109})
+  expect(selected).toHaveBeenLastCalledWith('level');interaction.dispose();disposeTank(model)
+})
 it('preserves selection through visual mode changes and restores other sensors',()=>{
   const {model}=setup(),geometry=(model.getObjectByName('level-sensor-housing') as Mesh).geometry
   highlightSensor(model,'level');setTankViewMode(model,'sensors')
