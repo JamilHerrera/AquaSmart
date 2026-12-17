@@ -1,16 +1,16 @@
 # AquaSmart
 
-> Fase 12.3 vigente: modelo industrial procedural compartido por visor 3D y ArUco.
-> Modos Exterior, Transparente y Sensores; sin nuevas dependencias ni cambios de
-> backend/SQLite/IoT. Experiencia física pendiente de validación del usuario.
-> [Responsabilidades, conexiones, rendimiento y pruebas](documentation/23_industrial_tank_model.md).
+> Fase 12.4 vigente: sensores interactivos compartidos por visor 3D y ArUco,
+> con selección accesible y datos del Overview. Portal publicitario conservado.
+> Sin dependencias nuevas ni cambios backend/SQLite/IoT; validación física pendiente.
+> [Responsabilidades, flujo, pruebas y limitaciones](documentation/24_interactive_tank_sensors.md).
 
 Visor principal: Tanques -> Visualización 3D, sin cámara; Escanear tanque activa ArUco opcional, sin polling adicional.
 Laboratorios independientes desde `frontend`: `npm.cmd run lab:aruco` (puerto 5184)
 y `npm.cmd run lab:arjs` (5185). No requieren backend ni SQLite.
 Distribuir exclusivamente `frontend/dist/`, nunca `dist-labs/`.
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 12.3: modelo industrial procedural para visor 3D y ArUco**. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras, con persistencia local, diseño responsive y ejecución Windows. **Fase 12.4: sensores interactivos en visor 3D y ArUco**. Presupuesto objetivo: cero.
 
 Portal informativo y estrategia académica de marketing: abre
 http://127.0.0.1:5173/portal.html después de iniciar el proyecto. El portal conserva el

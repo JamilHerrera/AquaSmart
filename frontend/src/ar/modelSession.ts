@@ -2,16 +2,19 @@ import { PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createTank, disposeTank, setTankLevel, setTankViewMode, type TankViewMode } from './tankScene'
 import { addTankLighting } from './sceneLighting'
+import { createSensorInteraction } from './sensorInteraction'
+import type { SensorRole } from './sensorRoles'
 
-export interface Session { ready: Promise<void>; stop(): void; setLevel(level: number | null): void; reset(): void; zoom(factor: number): void; setViewMode?(mode: TankViewMode): void }
+export interface Session { ready: Promise<void>; stop(): void; setLevel(level: number | null): void; reset(): void; zoom(factor: number): void; setViewMode?(mode: TankViewMode): void; selectSensor?(role: SensorRole | null): void }
 
 /** Owns only Three.js resources. No detector, camera permission or extra polling. */
-export function createSession(container: HTMLElement, options: { level: number | null; onFailure(): void }): Session {
+export function createSession(container: HTMLElement, options: { level: number | null; onFailure(): void; onSensorSelect?(role: SensorRole | null): void }): Session {
   let stopped = false
   let frame = 0
   let renderer: WebGLRenderer | undefined
   let controls: OrbitControls | undefined
   let observer: ResizeObserver | undefined
+  let interaction: ReturnType<typeof createSensorInteraction> | undefined
   const scene = new Scene()
   const camera = new PerspectiveCamera(45, 4 / 3, .01, 100)
   const tank = createTank(true)
@@ -29,6 +32,7 @@ export function createSession(container: HTMLElement, options: { level: number |
     window.removeEventListener('resize', resize)
     window.removeEventListener('pagehide', stop)
     observer?.disconnect()
+    interaction?.dispose()
     controls?.dispose()
     disposeTank(tank)
     renderer?.dispose()
@@ -51,6 +55,7 @@ export function createSession(container: HTMLElement, options: { level: number |
       controls.maxDistance = 7
       controls.update()
       controls.saveState()
+      interaction=createSensorInteraction(tank,camera,renderer.domElement,role=>options.onSensorSelect?.(role))
       window.addEventListener('resize', resize)
       window.addEventListener('pagehide', stop)
       if (typeof ResizeObserver !== 'undefined') { observer = new ResizeObserver(resize); observer.observe(container) }
@@ -67,6 +72,7 @@ export function createSession(container: HTMLElement, options: { level: number |
     } catch (error) { stop(); throw error }
   }
   return { ready: start(), stop,
+    selectSensor(role) { interaction?.select(role) },
     setViewMode(mode) { if (!stopped) setTankViewMode(tank,mode) },
     setLevel(level) { if (!stopped) { setTankLevel(tank, level); if (renderer) renderer.domElement.dataset.level = String(level ?? 'unknown') } },
     reset() { controls?.reset() },

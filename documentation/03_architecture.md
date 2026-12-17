@@ -1,9 +1,9 @@
 # Arquitectura y decisiones
 
-> Fase 12.3 vigente: modelo industrial procedural compartido por visor 3D y ArUco.
-> Modos Exterior, Transparente y Sensores; sin nuevas dependencias ni cambios de
-> backend/SQLite/IoT. Experiencia física pendiente de validación del usuario.
-> [Responsabilidades, conexiones, rendimiento y pruebas](23_industrial_tank_model.md).
+> Fase 12.4 vigente: sensores interactivos compartidos por visor 3D y ArUco,
+> con selección accesible y datos del Overview. Portal publicitario conservado.
+> Sin dependencias nuevas ni cambios backend/SQLite/IoT; validación física pendiente.
+> [Responsabilidades, flujo, pruebas y limitaciones](24_interactive_tank_sensors.md).
 
 ## Estabilización RA 12.2.1
 

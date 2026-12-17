@@ -1,4 +1,6 @@
 import { BoxGeometry, BufferGeometry, CylinderGeometry, DoubleSide, Group, InstancedMesh, Material, Matrix4, Mesh, MeshStandardMaterial, Object3D, TorusGeometry } from 'three'
+import { highlightSensor } from './modelSensors'
+import type { SensorRole } from './sensorRoles'
 
 export type TankViewMode = 'exterior' | 'transparent' | 'sensors'
 /** Per-instance caches: sharing inside one tank never invalidates another viewer. */
@@ -85,4 +87,5 @@ export function setTankViewMode(tank: Group, mode: TankViewMode) {
     material.emissive.copy(material.color);material.emissiveIntensity=role === 'sensor' && mode === 'sensors' ? .5 : 0
   }
   tank.userData.viewMode=mode
+  highlightSensor(tank,(tank.userData.selectedSensor as SensorRole | null) ?? null)
 }
